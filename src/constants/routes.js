@@ -1,0 +1,41 @@
+export const ROUTES = {
+  LOGIN: '/login',
+  DASHBOARD: '/dashboard',
+  DRIVER_RUN: '/driver/run',
+  USERS: '/users',
+  USER_CREATE: '/users/create',
+  USER_SHOW: (id) => `/users/${id}`,
+  USER_EDIT: (id) => `/users/${id}/edit`,
+  CUSTOMERS: '/customers',
+  CUSTOMER_CREATE: '/customers/create',
+  CUSTOMER_SHOW: (id) => `/customers/${id}`,
+  CUSTOMER_EDIT: (id) => `/customers/${id}/edit`,
+  ORDERS: '/orders',
+  ORDER_CREATE: '/orders/create',
+  ORDER_DAILY_ASSIGNMENTS: '/orders/daily-assignments',
+  ORDER_SHOW: (id) => `/orders/${id}`,
+  CATEGORIES: '/categories',
+  CATEGORY_CREATE: '/categories/create',
+  CATEGORY_EDIT: (id) => `/categories/${id}/edit`,
+  INVENTORIES: '/inventories',
+  INVENTORY_CREATE: '/inventories/create',
+  INVENTORY_SHOW: (id) => `/inventories/${id}`,
+  INVENTORY_EDIT: (id) => `/inventories/${id}/edit`,
+  INVENTORY_TRANSFERS: '/inventory-transfers',
+  INVENTORY_TRANSFER_CREATE: '/inventory-transfers/create',
+  INVENTORY_TRANSFER_SHOW: (id) => `/inventory-transfers/${id}`,
+  INVENTORY_TRANSFER_EDIT: (id) => `/inventory-transfers/${id}/edit`,
+  INVENTORY_PURCHASES: '/inventory-purchases',
+  INVENTORY_PURCHASE_CREATE: '/inventory-purchases/create',
+  INVENTORY_PURCHASE_SHOW: (id) => `/inventory-purchases/${id}`,
+  INVENTORY_PURCHASE_EDIT: (id) => `/inventory-purchases/${id}/edit`,
+  PRODUCTS: '/products',
+  PRODUCT_CREATE: '/products/create',
+  PRODUCT_SHOW: (id) => `/products/${id}`,
+  PRODUCT_EDIT: (id) => `/products/${id}/edit`,
+}
+
+export function homeRouteForUser(user) {
+  if (user?.role === 'driver') return ROUTES.DRIVER_RUN
+  return ROUTES.DASHBOARD
+}

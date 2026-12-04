@@ -1,0 +1,28 @@
+---
+description: Reuse DashCode theme structure, components, and design language
+globs: "**/*.{js,jsx,ts,tsx,css,scss}"
+alwaysApply: false
+---
+
+# DashCode Theme Usage
+
+UI is based on **DashCode HTML Full Source Code** (`dashcode-html-full-source-code` in this workspace).
+
+## Must Do
+
+- Reuse existing DashCode components before building new ones.
+- Follow the theme’s HTML structure and design language.
+- Preserve spacing, typography, colours, cards, tables, forms, and layouts.
+- Reuse existing DashCode styles; avoid unnecessary CSS overrides.
+
+## Must Not
+
+- Replace theme components with custom implementations unless necessary.
+- Introduce a new UI framework (no MUI, Chakra, Ant, etc.).
+- Break visual consistency across pages.
+
+## Workflow
+
+1. Search DashCode source and this frontend for an existing pattern.
+2. Port/adapt that pattern into React.
+3. Only invent UI when the theme has no suitable equivalent.

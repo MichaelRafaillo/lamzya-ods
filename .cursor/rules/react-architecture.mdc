@@ -1,0 +1,51 @@
+---
+description: React architecture — structure, API layer, state, and components
+globs: "**/*.{js,jsx,ts,tsx}"
+alwaysApply: false
+---
+
+# React Architecture
+
+Scalable layout — prefer this structure:
+
+```
+src/components/  pages/  layouts/  services/  api/
+src/hooks/  contexts/  routes/  assets/  utils/
+src/constants/  types/  store/  styles/
+```
+
+## Component Design
+
+- Single responsibility; split large screens into reusable pieces.
+- Separate UI, layout, and feature components.
+- No business logic in components — display and interaction only.
+
+## API Layer
+
+Never call APIs directly from UI components. Use dedicated modules:
+
+```
+services/productService.js
+services/orderService.js
+services/authService.js
+```
+
+```js
+// ❌ BAD
+useEffect(() => { fetch('/api/products').then(...) }, []);
+
+// ✅ GOOD
+useEffect(() => { productService.list().then(setProducts) }, []);
+```
+
+## State & Routing
+
+- Local state in components; shared state only when needed.
+- Do not invent unnecessary global state.
+- Keep routes centralized; avoid hardcoded route strings scattered in the app.
+
+## Forms & Performance
+
+- Keep form validation organised; no backend business rules in forms.
+- Avoid redundant API calls and unnecessary re-renders.
+- Paginate large lists; lazy-load where appropriate.

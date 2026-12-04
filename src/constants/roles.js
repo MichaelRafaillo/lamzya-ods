@@ -1,0 +1,131 @@
+export const USER_ROLES = [
+  { value: 'administrator', label: 'Administrator' },
+  { value: 'moderator', label: 'Moderator' },
+  { value: 'inventory_user', label: 'Inventory User' },
+  { value: 'editor', label: 'Editor' },
+  { value: 'driver', label: 'Driver' },
+]
+
+export const isDriver = (user) => user?.role === 'driver'
+
+export const canManageUsers = (user) =>
+  ['administrator', 'moderator'].includes(user?.role)
+
+export const canCreateUsers = (user) => user?.role === 'administrator'
+
+export const canManageCatalog = (user) =>
+  ['administrator', 'moderator', 'editor'].includes(user?.role)
+
+export const canManageInventory = (user) =>
+  ['administrator', 'moderator', 'inventory_user'].includes(user?.role)
+
+export const canViewCatalog = (user) =>
+  canManageCatalog(user) || user?.role === 'inventory_user'
+
+export const canManageCustomers = (user) => canManageCatalog(user)
+
+export const canViewCustomers = (user) => canViewCatalog(user)
+
+export const canManageOrders = (user) => canManageCatalog(user)
+
+export const canViewOrders = (user) =>
+  canViewCatalog(user) || isDriver(user)
+
+/** Staff order screens (index / assignments / show) — not the driver run page. */
+export const canAccessStaffOrders = (user) => canViewCatalog(user)
+
+export const canAccessStaffApp = (user) => Boolean(user) && !isDriver(user)
+
+export const CATEGORY_STATUSES = [
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Inactive' },
+]
+
+export const PRODUCT_STATUSES = [
+  { value: 'draft', label: 'Draft' },
+  { value: 'active', label: 'Active' },
+  { value: 'archived', label: 'Archived' },
+]
+
+export const VARIANT_STATUSES = [
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Inactive' },
+]
+
+export const INVENTORY_TRANSACTION_TYPES = [
+  { value: 'purchase', label: 'Purchase' },
+  { value: 'sale', label: 'Sale' },
+  { value: 'transfer_out', label: 'Transfer out' },
+  { value: 'transfer_in', label: 'Transfer in' },
+  { value: 'adjustment', label: 'Adjustment' },
+  { value: 'return', label: 'Return' },
+  { value: 'reserve', label: 'Reserve' },
+  { value: 'release', label: 'Release' },
+]
+
+export const INVENTORY_TRANSFER_STATUSES = [
+  { value: 'draft', label: 'Draft' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'cancelled', label: 'Cancelled' },
+]
+
+export const EMAIL_MARKETING_STATES = [
+  { value: 'subscribed', label: 'Subscribed' },
+  { value: 'not_subscribed', label: 'Not subscribed' },
+  { value: 'unsubscribed', label: 'Unsubscribed' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'invalid', label: 'Invalid' },
+  { value: 'redacted', label: 'Redacted' },
+]
+
+export const SHOPIFY_LINK_FILTERS = [
+  { value: 'true', label: 'Linked to Shopify' },
+  { value: 'false', label: 'Not linked' },
+]
+
+export const ORDER_STATUSES = [
+  { value: 'new', label: 'New' },
+  { value: 'on_hold', label: 'On Hold' },
+  { value: 'no_answer', label: 'No Answer' },
+  { value: 'cancelled_on_confirmation', label: 'Cancelled on Confirmation' },
+  { value: 'confirmed', label: 'Confirmed' },
+  { value: 'packaged', label: 'Packaged' },
+  { value: 'fulfilled', label: 'Fulfilled' },
+  { value: 'paid', label: 'Paid' },
+  { value: 'cancelled_in_delivery', label: 'Cancelled in Delivery' },
+]
+
+export const ORDER_SHIPMENT_METHODS = [
+  { value: 'in_house', label: 'In-house' },
+  { value: 'bosta', label: 'Bosta' },
+]
+
+export const ORDER_PAYMENT_METHODS = [
+  { value: 'shopify_prepaid', label: 'Shopify prepaid' },
+  { value: 'bosta_cod', label: 'Bosta COD' },
+  { value: 'cash', label: 'Cash' },
+  { value: 'visa', label: 'Visa' },
+  { value: 'instapay', label: 'Instapay' },
+]
+
+export const ORDER_FEEDBACK_STATUSES = [
+  { value: 'positive', label: 'Positive' },
+  { value: 'negative', label: 'Negative' },
+  { value: 'no_answer', label: 'No answer' },
+]
+
+/** Shopify prepaid is always available (e.g. prepaid Shopify + Bosta delivery). */
+export function paymentMethodsForShipment(shipmentMethod) {
+  const methods = [ORDER_PAYMENT_METHODS.find((m) => m.value === 'shopify_prepaid')]
+  if (shipmentMethod === 'bosta') {
+    methods.push(ORDER_PAYMENT_METHODS.find((m) => m.value === 'bosta_cod'))
+  }
+  if (shipmentMethod === 'in_house') {
+    methods.push(
+      ...ORDER_PAYMENT_METHODS.filter((m) =>
+        ['cash', 'visa', 'instapay'].includes(m.value),
+      ),
+    )
+  }
+  return methods.filter(Boolean)
+}

@@ -1,0 +1,228 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import Breadcrumb from '../../components/layout/Breadcrumb'
+import FormField, { fieldControlClass } from '../../components/ui/FormField'
+import userService from '../../services/userService'
+import { USER_ROLES } from '../../constants/roles'
+import { ROUTES } from '../../constants/routes'
+import { useToast } from '../../contexts/ToastContext'
+import {
+  getFieldErrors,
+  validateUserForm,
+} from '../../utils/userFormValidation'
+
+export default function UsersCreatePage() {
+  const navigate = useNavigate()
+  const toast = useToast()
+  const [form, setForm] = useState({
+    name: '',
+    username: '',
+    email: '',
+    password: '',
+    password_confirmation: '',
+    role: 'editor',
+    is_active: true,
+    avatar: null,
+  })
+  const [avatarPreview, setAvatarPreview] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [submitting, setSubmitting] = useState(false)
+
+  const clearFieldError = (name) => {
+    setFieldErrors((prev) => {
+      if (!prev[name]) {
+        return prev
+      }
+      const next = { ...prev }
+      delete next[name]
+      return next
+    })
+  }
+
+  const handleChange = (event) => {
+    const { name, value, type, checked, files } = event.target
+
+    if (type === 'file') {
+      const file = files?.[0] || null
+      setForm((prev) => ({ ...prev, avatar: file }))
+      setAvatarPreview(file ? URL.createObjectURL(file) : '')
+      clearFieldError('avatar')
+      return
+    }
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value,
+    }))
+    clearFieldError(name)
+  }
+
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    setSubmitting(true)
+
+    const clientErrors = validateUserForm(form, { requirePassword: true })
+    if (Object.keys(clientErrors).length > 0) {
+      setFieldErrors(clientErrors)
+      setSubmitting(false)
+      return
+    }
+
+    setFieldErrors({})
+
+    try {
+      const payload = { ...form }
+      if (!(payload.avatar instanceof File)) {
+        delete payload.avatar
+      }
+
+      const response = await userService.create(payload)
+      toast.fromResponse(response, { fallback: 'User created successfully.' })
+      navigate(ROUTES.USER_SHOW(response.data.id))
+    } catch (err) {
+      const apiFieldErrors = getFieldErrors(err)
+      if (Object.keys(apiFieldErrors).length > 0) {
+        setFieldErrors(apiFieldErrors)
+      } else {
+        toast.fromError(err, 'Failed to create user.')
+      }
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <>
+      <Breadcrumb
+        items={[
+          { label: 'Users', to: ROUTES.USERS },
+          { label: 'Create User' },
+        ]}
+      />
+
+      <div className="card">
+        <header className="card-header">
+          <h4 className="card-title">Create User</h4>
+        </header>
+        <div className="card-body p-6">
+          <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+            <div className="grid md:grid-cols-2 grid-cols-1 gap-5">
+              <FormField id="name" label="Name" error={fieldErrors.name}>
+                <input
+                  id="name"
+                  name="name"
+                  className={fieldControlClass(fieldErrors.name)}
+                  value={form.name}
+                  onChange={handleChange}
+                />
+              </FormField>
+
+              <FormField
+                id="username"
+                label="Username"
+                error={fieldErrors.username}
+                hint="Letters, numbers, dashes, and underscores only."
+              >
+                <input
+                  id="username"
+                  name="username"
+                  className={fieldControlClass(fieldErrors.username)}
+                  value={form.username}
+                  onChange={handleChange}
+                />
+              </FormField>
+
+              <FormField id="email" label="Email" error={fieldErrors.email}>
+                <input
+                  id="email"
+                  type="email"
+                  name="email"
+                  className={fieldControlClass(fieldErrors.email)}
+                  value={form.email}
+                  onChange={handleChange}
+                />
+              </FormField>
+
+              <FormField id="role" label="Role" error={fieldErrors.role}>
+                <select
+                  id="role"
+                  name="role"
+                  className={fieldControlClass(fieldErrors.role)}
+                  value={form.role}
+                  onChange={handleChange}
+                >
+                  {USER_ROLES.map((role) => (
+                    <option key={role.value} value={role.value}>
+                      {role.label}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+
+              <FormField id="password" label="Password" error={fieldErrors.password}>
+                <input
+                  id="password"
+                  type="password"
+                  name="password"
+                  className={fieldControlClass(fieldErrors.password)}
+                  value={form.password}
+                  onChange={handleChange}
+                />
+              </FormField>
+
+              <FormField
+                id="password_confirmation"
+                label="Confirm Password"
+                error={fieldErrors.password_confirmation}
+              >
+                <input
+                  id="password_confirmation"
+                  type="password"
+                  name="password_confirmation"
+                  className={fieldControlClass(fieldErrors.password_confirmation)}
+                  value={form.password_confirmation}
+                  onChange={handleChange}
+                />
+              </FormField>
+            </div>
+
+            <FormField id="avatar" label="Profile Image" error={fieldErrors.avatar}>
+              <div className="user-avatar-field">
+                {avatarPreview ? (
+                  <img src={avatarPreview} alt="Avatar preview" className="user-avatar-preview" />
+                ) : null}
+                <input
+                  id="avatar"
+                  type="file"
+                  name="avatar"
+                  accept="image/png,image/jpeg,image/jpg,image/webp,image/gif"
+                  className={fieldControlClass(fieldErrors.avatar)}
+                  onChange={handleChange}
+                />
+              </div>
+            </FormField>
+
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                name="is_active"
+                checked={form.is_active}
+                onChange={handleChange}
+              />
+              <span className="text-slate-600 dark:text-slate-300 text-sm">Active account</span>
+            </label>
+
+            <div className="flex gap-3">
+              <button type="submit" className="btn btn-dark btn-sm" disabled={submitting}>
+                {submitting ? 'Creating...' : 'Create User'}
+              </button>
+              <Link to={ROUTES.USERS} className="btn btn-outline-dark btn-sm">
+                Cancel
+              </Link>
+            </div>
+          </form>
+        </div>
+      </div>
+    </>
+  )
+}

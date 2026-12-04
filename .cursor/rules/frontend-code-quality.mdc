@@ -1,0 +1,35 @@
+---
+description: Frontend naming, reusability, and consistency standards
+globs: "**/*.{js,jsx,ts,tsx}"
+alwaysApply: false
+---
+
+# Frontend Code Quality
+
+Follow SOLID, DRY, KISS, and Clean Code. Avoid duplicated logic.
+
+## Naming
+
+| Kind | Example |
+|------|---------|
+| Service | `productService`, `authService` |
+| Component | `ProductCard`, `OrderTable`, `CustomerForm` |
+| Hook | `useOrders`, `useAuth` |
+| Page | `ProductListPage` |
+
+Use clear, descriptive names — avoid ambiguous abbreviations.
+
+## Reusability
+
+Before creating a component, service, hook, utility, or helper:
+
+1. Search this repo and the DashCode theme.
+2. Reuse or extend what exists.
+3. Do not duplicate functionality.
+
+## Consistency
+
+- Match existing style, formatting, and naming in surrounding code.
+- Never rewrite working code only for personal preference.
+- Prefer maintainability over cleverness; avoid unnecessary dependencies.
+- Keep frontend and backend decoupled via API service modules only.
