@@ -1,0 +1,34 @@
+---
+description: Custom commerce stack — client boundaries for storefront and admin
+alwaysApply: true
+---
+
+# Commerce Architecture (Frontend)
+
+Stack clients: **Next.js storefront** · **React + TypeScript admin** · API = `lamzya-ods-backend` (Laravel modular monolith).
+
+Infra (backend-only — never access from the browser): MySQL 8 · Redis · S3.
+
+## Surfaces
+
+| Surface | Stack | Owns |
+|---|---|---|
+| Public storefront | Next.js + React + TypeScript | SEO pages, browse, cart UI, checkout UI |
+| Admin dashboard | React + TypeScript SPA (this repo pattern) | Ops UI, DashCode theme |
+
+## This Side Owns
+
+UI rendering, client state, user interactions, forms, client routing, calling APIs via service modules.
+
+## Hard Rules
+
+- **No business logic** in React/Next — pricing, tax, stock, order rules live in the Laravel API.
+- Talk to the backend only through dedicated API/service modules — no ad-hoc `fetch` in components.
+- Do not query MySQL, Redis, or S3 from the client.
+- Keep storefront and admin decoupled from each other; share types/API clients only, not UI systems casually.
+- Prefer DashCode components for **admin**; storefront may use its own design system.
+
+## Do Not
+
+- Add Laravel/PHP, migrations, or server validation rules here.
+- Reimplement checkout/inventory/payment rules on the client “for convenience”.

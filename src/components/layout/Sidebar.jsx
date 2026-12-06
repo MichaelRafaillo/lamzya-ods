@@ -49,7 +49,7 @@ export default function Sidebar({
             alt="logo"
           />
           <span className="ltr:ml-3 rtl:mr-3 text-xl font-Inter font-bold text-slate-900 dark:text-white">
-            FIGI ODS
+            LAMZYA ODS
           </span>
         </NavLink>
 

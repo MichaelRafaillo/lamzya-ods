@@ -1,0 +1,33 @@
+---
+description: Storefront vs admin rendering and SEO conventions
+alwaysApply: true
+---
+
+# Client Surfaces (Storefront + Admin)
+
+## Admin (React SPA)
+
+- Client-side routing only — no SSR/SSG requirement.
+- Auth-gated ops screens; reuse DashCode layout/components.
+- Call admin/ops API endpoints via `services/*`.
+
+## Storefront (Next.js)
+
+Use the right rendering mode per page — do not default everything to SSR.
+
+| Mode | Use for |
+|---|---|
+| **SSG / ISR** | Product, category, CMS, marketing landings |
+| **SSR** | Personalized home, auth-aware shells, dynamic search when needed |
+| **CSR** | Cart, checkout steps, account area |
+
+## SEO / Data Rules
+
+```ts
+// ❌ BAD — cart logic or price rules invented in a Next page
+// ✅ GOOD — page fetches API; Laravel owns totals and stock
+```
+
+- After catalog/CMS updates, trigger **ISR revalidation** from backend events/webhooks — do not rely on long stale static pages.
+- Cart/checkout stay client-driven against the API; never treat the storefront as source of truth for orders.
+- Keep one job per page/section; fetch through service modules, not inline in large page components.

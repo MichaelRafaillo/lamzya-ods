@@ -71,7 +71,7 @@ export default function AppLayout() {
             className={`site-footer px-6 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-300 py-4 transition-all duration-150 ${contentOffset}`}
           >
             <div className="text-sm text-center md:text-start">
-              COPYRIGHT © {new Date().getFullYear()} FIGI ODS, All rights
+              COPYRIGHT © {new Date().getFullYear()} LAMZYA ODS, All rights
               Reserved
             </div>
           </div>

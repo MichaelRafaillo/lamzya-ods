@@ -58,12 +58,12 @@ export default function LoginPage() {
             <a href="/">
               <img
                 src="/assets/images/logo/logo.svg"
-                alt="FIGI ODS"
+                alt="LAMZYA ODS"
                 className="mb-10 dark_logo"
               />
               <img
                 src="/assets/images/logo/logo-white.svg"
-                alt="FIGI ODS"
+                alt="LAMZYA ODS"
                 className="mb-10 white_logo"
               />
             </a>
@@ -90,7 +90,7 @@ export default function LoginPage() {
               <div className="mobile-logo text-center mb-6 lg:hidden block">
                 <img
                   src="/assets/images/logo/logo.svg"
-                  alt="FIGI ODS"
+                  alt="LAMZYA ODS"
                   className="mb-10 dark_logo mx-auto"
                 />
               </div>
@@ -98,7 +98,7 @@ export default function LoginPage() {
               <div className="text-center 2xl:mb-10 mb-4">
                 <h4 className="font-medium">Sign in</h4>
                 <div className="text-slate-500 text-base">
-                  Sign in to your account to start using FIGI ODS
+                  Sign in to your account to start using LAMZYA ODS
                 </div>
               </div>
 
@@ -164,7 +164,7 @@ export default function LoginPage() {
             </div>
 
             <div className="auth-footer text-center">
-              Copyright {new Date().getFullYear()}, FIGI ODS All Rights
+              Copyright {new Date().getFullYear()}, LAMZYA ODS All Rights
               Reserved.
             </div>
           </div>
