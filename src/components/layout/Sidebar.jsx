@@ -228,6 +228,40 @@ export default function Sidebar({
             </>
           )}
 
+          {canViewCatalog(user) && (
+            <>
+              <li className="sidebar-menu-title">SHIPPING &amp; PROMOTIONS</li>
+              <li>
+                <NavLink
+                  to={ROUTES.SHIPPING_RATES}
+                  className={({ isActive }) =>
+                    `navItem ${isActive ? "active" : ""}`
+                  }
+                  onClick={onClose}
+                >
+                  <span className="flex items-center">
+                    <Icon className="nav-icon" icon="heroicons-outline:truck" />
+                    <span>Shipping Rates</span>
+                  </span>
+                </NavLink>
+              </li>
+              <li>
+                <NavLink
+                  to={ROUTES.DISCOUNTS}
+                  className={({ isActive }) =>
+                    `navItem ${isActive ? "active" : ""}`
+                  }
+                  onClick={onClose}
+                >
+                  <span className="flex items-center">
+                    <Icon className="nav-icon" icon="heroicons-outline:ticket" />
+                    <span>Discounts</span>
+                  </span>
+                </NavLink>
+              </li>
+            </>
+          )}
+
           {(canManageInventory(user) || canViewCatalog(user)) && (
             <>
               <li className="sidebar-menu-title">INVENTORY</li>

@@ -33,6 +33,12 @@ export const ROUTES = {
   PRODUCT_CREATE: '/products/create',
   PRODUCT_SHOW: (id) => `/products/${id}`,
   PRODUCT_EDIT: (id) => `/products/${id}/edit`,
+  SHIPPING_RATES: '/shipping-rates',
+  SHIPPING_RATE_CREATE: '/shipping-rates/create',
+  SHIPPING_RATE_EDIT: (id) => `/shipping-rates/${id}/edit`,
+  DISCOUNTS: '/discounts',
+  DISCOUNT_CREATE: '/discounts/create',
+  DISCOUNT_EDIT: (id) => `/discounts/${id}/edit`,
 }
 
 export function homeRouteForUser(user) {

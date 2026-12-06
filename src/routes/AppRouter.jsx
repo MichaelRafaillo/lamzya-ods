@@ -40,6 +40,12 @@ import ProductsIndexPage from '../pages/products/ProductsIndexPage'
 import ProductsCreatePage from '../pages/products/ProductsCreatePage'
 import ProductsEditPage from '../pages/products/ProductsEditPage'
 import ProductsShowPage from '../pages/products/ProductsShowPage'
+import ShippingRatesIndexPage from '../pages/shipping-rates/ShippingRatesIndexPage'
+import ShippingRatesCreatePage from '../pages/shipping-rates/ShippingRatesCreatePage'
+import ShippingRatesEditPage from '../pages/shipping-rates/ShippingRatesEditPage'
+import DiscountsIndexPage from '../pages/discounts/DiscountsIndexPage'
+import DiscountsCreatePage from '../pages/discounts/DiscountsCreatePage'
+import DiscountsEditPage from '../pages/discounts/DiscountsEditPage'
 import { ROUTES } from '../constants/routes'
 
 export default function AppRouter() {
@@ -114,6 +120,14 @@ export default function AppRouter() {
                     <Route path={ROUTES.PRODUCT_CREATE} element={<ProductsCreatePage />} />
                     <Route path="/products/:id" element={<ProductsShowPage />} />
                     <Route path="/products/:id/edit" element={<ProductsEditPage />} />
+
+                    <Route path={ROUTES.SHIPPING_RATES} element={<ShippingRatesIndexPage />} />
+                    <Route path={ROUTES.SHIPPING_RATE_CREATE} element={<ShippingRatesCreatePage />} />
+                    <Route path="/shipping-rates/:id/edit" element={<ShippingRatesEditPage />} />
+
+                    <Route path={ROUTES.DISCOUNTS} element={<DiscountsIndexPage />} />
+                    <Route path={ROUTES.DISCOUNT_CREATE} element={<DiscountsCreatePage />} />
+                    <Route path="/discounts/:id/edit" element={<DiscountsEditPage />} />
                   </Route>
                 </Route>
               </Route>

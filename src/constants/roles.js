@@ -114,6 +114,23 @@ export const ORDER_FEEDBACK_STATUSES = [
   { value: 'no_answer', label: 'No answer' },
 ]
 
+export const ORDER_STOCK_STATES = {
+  reserved: { label: 'Stock reserved', badgeClass: 'bg-warning-500 text-white' },
+  committed: { label: 'Stock committed', badgeClass: 'bg-success-500 text-white' },
+  released: { label: 'Stock released', badgeClass: 'bg-slate-500 text-white' },
+  returned: { label: 'Stock returned', badgeClass: 'bg-slate-500 text-white' },
+}
+
+export const DISCOUNT_TYPES = [
+  { value: 'percentage', label: 'Percentage' },
+  { value: 'fixed_amount', label: 'Fixed amount' },
+]
+
+export const ACTIVE_FILTER_OPTIONS = [
+  { value: 'true', label: 'Active' },
+  { value: 'false', label: 'Inactive' },
+]
+
 /** Shopify prepaid is always available (e.g. prepaid Shopify + Bosta delivery). */
 export function paymentMethodsForShipment(shipmentMethod) {
   const methods = [ORDER_PAYMENT_METHODS.find((m) => m.value === 'shopify_prepaid')]

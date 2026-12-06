@@ -17,7 +17,7 @@ import OrderProcessCheckpoints from '../../components/ui/OrderProcessCheckpoints
 import OrderActivityTimeline from '../../components/ui/OrderActivityTimeline'
 import orderService from '../../services/orderService'
 import { ROUTES } from '../../constants/routes'
-import { canManageOrders } from '../../constants/roles'
+import { canManageOrders, ORDER_STOCK_STATES } from '../../constants/roles'
 import { useAuth } from '../../contexts/AuthContext'
 import { useToast } from '../../contexts/ToastContext'
 import { getFieldErrors } from '../../utils/userFormValidation'
@@ -298,6 +298,14 @@ export default function OrdersShowPage() {
                   value={order.status}
                   label={order.status_label || order.status}
                 />
+                {ORDER_STOCK_STATES[order.stock_state] && (
+                  <span
+                    className={`badge ${ORDER_STOCK_STATES[order.stock_state].badgeClass}`}
+                    title="Inventory reservation state for this order"
+                  >
+                    {ORDER_STOCK_STATES[order.stock_state].label}
+                  </span>
+                )}
               </div>
 
               <div className="text-right shrink-0">
