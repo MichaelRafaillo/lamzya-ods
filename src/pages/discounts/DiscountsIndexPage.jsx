@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '@iconify/react'
 import Breadcrumb from '../../components/layout/Breadcrumb'
+import BulkActionBar from '../../components/ui/BulkActionBar'
 import TableActionsDropdown from '../../components/ui/TableActionsDropdown'
+import ThemeCheckbox from '../../components/ui/ThemeCheckbox'
 import Spinner, { LoadingBlock } from '../../components/ui/Spinner'
 import TableEmptyState from '../../components/ui/TableEmptyState'
 import FilterChips from '../../components/ui/FilterChips'
 import Alert from '../../components/ui/Alert'
 import useQueryFilters from '../../hooks/useQueryFilters'
+import useRowSelection from '../../hooks/useRowSelection'
 import discountService from '../../services/discountService'
 import { ROUTES } from '../../constants/routes'
 import { ACTIVE_FILTER_OPTIONS, canManageCatalog } from '../../constants/roles'
@@ -15,6 +18,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { useConfirm } from '../../contexts/ConfirmContext'
 import { useToast } from '../../contexts/ToastContext'
 import { formatOrderDateTime, formatOrderMoney } from '../../utils/orderUi'
+import DiscountTypeModal from './DiscountTypeModal'
 
 const SEARCH_DEBOUNCE_MS = 350
 const VALID_ACTIVE = new Set(ACTIVE_FILTER_OPTIONS.map((option) => option.value))
@@ -37,6 +41,7 @@ export default function DiscountsIndexPage() {
   const { user } = useAuth()
   const confirm = useConfirm()
   const toast = useToast()
+  const navigate = useNavigate()
   const { filters, searchInput, setSearchInput, setFilters, clearFilters } = useQueryFilters({
     debounceMs: SEARCH_DEBOUNCE_MS,
     extraKeys: ['is_active'],
@@ -47,8 +52,11 @@ export default function DiscountsIndexPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [filterOpen, setFilterOpen] = useState(false)
+  const [typeModalOpen, setTypeModalOpen] = useState(false)
+  const [bulkBusy, setBulkBusy] = useState(false)
   const filterRef = useRef(null)
   const requestIdRef = useRef(0)
+  const manager = canManageCatalog(user)
 
   const isActive = VALID_ACTIVE.has(filters.is_active) ? filters.is_active : ''
   const listFilters = {
@@ -97,17 +105,31 @@ export default function DiscountsIndexPage() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
+  const {
+    selectedCount,
+    allPageSelected,
+    somePageSelected,
+    toggleOne,
+    toggleAll,
+    clearSelection,
+    isSelected,
+    selectedList,
+  } = useRowSelection(items, {
+    resetKey: `${listFilters.search}|${listFilters.is_active}|${listFilters.page}`,
+  })
+
   const handleDelete = async (item) => {
     try {
       await confirm({
         title: 'Delete Discount',
-        message: `Delete code "${item.code}"? Customers will no longer be able to apply it. Past orders keep their discount amounts.`,
+        message: `Delete "${item.title || item.code}"? Customers will no longer be able to apply it. Past orders keep their discount amounts.`,
         confirmText: 'Delete',
         cancelText: 'Cancel',
         variant: 'danger',
         onConfirm: async () => {
           const response = await discountService.remove(item.id)
           await loadItems(listFilters)
+          clearSelection()
           toast.fromResponse(response, { fallback: 'Discount deleted successfully.' })
         },
       })
@@ -115,6 +137,74 @@ export default function DiscountsIndexPage() {
       toast.fromError(err, 'Failed to delete discount.')
     }
   }
+
+  const handleBulkDelete = async () => {
+    const count = selectedList.length
+    if (!count) return
+    try {
+      await confirm({
+        title: 'Delete discounts',
+        message: `Delete ${count} selected discount${count === 1 ? '' : 's'}? This cannot be undone.`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        variant: 'danger',
+        onConfirm: async () => {
+          setBulkBusy(true)
+          try {
+            for (const id of selectedList) {
+              await discountService.remove(id)
+            }
+            clearSelection()
+            await loadItems(listFilters)
+            toast.success(`Deleted ${count} discount${count === 1 ? '' : 's'}.`)
+          } finally {
+            setBulkBusy(false)
+          }
+        },
+      })
+    } catch (err) {
+      setBulkBusy(false)
+      toast.fromError(err, 'Failed to delete discounts.')
+    }
+  }
+
+  const setDiscountActive = async (item, isActive) => {
+    try {
+      const response = await discountService.update(item.id, { is_active: isActive })
+      await loadItems(listFilters)
+      clearSelection()
+      toast.fromResponse(response, {
+        fallback: isActive ? 'Discount activated.' : 'Discount deactivated.',
+      })
+    } catch (err) {
+      toast.fromError(err, isActive ? 'Failed to activate discount.' : 'Failed to deactivate discount.')
+    }
+  }
+
+  const handleBulkSetActive = async (isActive) => {
+    const count = selectedList.length
+    if (!count) return
+
+    setBulkBusy(true)
+    try {
+      for (const id of selectedList) {
+        await discountService.update(id, { is_active: isActive })
+      }
+      clearSelection()
+      await loadItems(listFilters)
+      toast.success(
+        isActive
+          ? `Activated ${count} discount${count === 1 ? '' : 's'}.`
+          : `Deactivated ${count} discount${count === 1 ? '' : 's'}.`,
+      )
+    } catch (err) {
+      toast.fromError(err, isActive ? 'Failed to activate discounts.' : 'Failed to deactivate discounts.')
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
+  const tableColSpan = manager ? 8 : 7
 
   const activeFilterCount = [listFilters.is_active].filter(Boolean).length
   const hasActiveQuery = Boolean(listFilters.search || listFilters.is_active)
@@ -192,16 +282,26 @@ export default function DiscountsIndexPage() {
           </div>
 
           {canManageCatalog(user) && (
-            <Link
-              to={ROUTES.DISCOUNT_CREATE}
+            <button
+              type="button"
               className="btn btn-dark btn-sm inline-flex items-center gap-2"
+              onClick={() => setTypeModalOpen(true)}
             >
               <Icon icon="heroicons-outline:plus" />
-              Add Discount
-            </Link>
+              Discount
+            </button>
           )}
         </div>
       </div>
+
+      <DiscountTypeModal
+        open={typeModalOpen}
+        onClose={() => setTypeModalOpen(false)}
+        onSelect={(discountClass) => {
+          setTypeModalOpen(false)
+          navigate(`${ROUTES.DISCOUNT_CREATE}?class=${discountClass}`)
+        }}
+      />
 
       <div className="card">
         <div className="card-body px-6 pb-6 pt-6">
@@ -216,7 +316,7 @@ export default function DiscountsIndexPage() {
               <input
                 type="text"
                 className="form-control py-2 w-full"
-                placeholder="Search by code"
+                placeholder="Search and filter"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 aria-busy={loading}
@@ -240,22 +340,33 @@ export default function DiscountsIndexPage() {
           <div className="overflow-x-auto -mx-6">
             <div className="inline-block min-w-full align-middle">
               <div className="overflow-visible">
-                <table className="min-w-full divide-y divide-slate-100 table-fixed dark:divide-slate-700">
+                <table className="admin-data-table min-w-full divide-y divide-slate-100 table-fixed dark:divide-slate-700">
                   <thead className="bg-slate-200 dark:bg-slate-700">
                     <tr>
-                      <th className="table-th">Code</th>
-                      <th className="table-th">Value</th>
-                      <th className="table-th">Min Subtotal</th>
+                      {manager ? (
+                        <th className="table-th table-check-col">
+                          <ThemeCheckbox
+                            checked={allPageSelected}
+                            indeterminate={somePageSelected && !allPageSelected}
+                            onChange={toggleAll}
+                            disabled={!hasRows || bulkBusy}
+                            aria-label="Select all discounts on this page"
+                          />
+                        </th>
+                      ) : null}
+                      <th className="table-th">Title</th>
+                      <th className="table-th">Status</th>
+                      <th className="table-th">Method</th>
+                      <th className="table-th">Type</th>
                       <th className="table-th">Used</th>
                       <th className="table-th">Valid</th>
-                      <th className="table-th">Status</th>
                       <th className="table-th">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-slate-100 dark:bg-slate-800 dark:divide-slate-700">
                     {loading && !hasRows && (
                       <tr>
-                        <td className="table-td table-empty-cell" colSpan={7}>
+                        <td className="table-td table-empty-cell" colSpan={tableColSpan}>
                           <LoadingBlock label="Loading discounts..." />
                         </td>
                       </tr>
@@ -263,7 +374,7 @@ export default function DiscountsIndexPage() {
 
                     {!hasRows && !loading && (
                       <tr>
-                        <td className="table-td table-empty-cell" colSpan={7}>
+                        <td className="table-td table-empty-cell" colSpan={tableColSpan}>
                           {hasActiveQuery ? (
                             <TableEmptyState
                               title="No Discounts With The Applied Filters"
@@ -277,7 +388,7 @@ export default function DiscountsIndexPage() {
                               title="No Discounts Found"
                               description="Create a discount code to offer promotions at checkout."
                               actionLabel={canManageCatalog(user) ? 'Add Discount' : undefined}
-                              actionTo={canManageCatalog(user) ? ROUTES.DISCOUNT_CREATE : undefined}
+                              onAction={canManageCatalog(user) ? () => setTypeModalOpen(true) : undefined}
                             />
                           )}
                         </td>
@@ -285,43 +396,58 @@ export default function DiscountsIndexPage() {
                     )}
 
                     {hasRows &&
-                      items.map((item) => (
-                        <tr key={item.id} className="even:bg-slate-50 dark:even:bg-slate-700">
-                          <td className="table-td">
-                            <span className="font-mono font-medium text-slate-900 dark:text-white">
-                              {item.code}
-                            </span>
-                            <div className="text-xs text-slate-500">{item.type_label}</div>
-                          </td>
-                          <td className="table-td">
-                            {formatValue(item)}
-                            {item.type === 'percentage' && item.max_discount_amount != null && (
-                              <div className="text-xs text-slate-500">
-                                up to {formatOrderMoney(item.max_discount_amount)}
+                      items.map((item) => {
+                        const checked = isSelected(item.id)
+                        const title = item.title || item.code || 'Discount'
+                        return (
+                          <tr
+                            key={item.id}
+                            className={`even:bg-slate-50 dark:even:bg-slate-700 ${checked ? 'is-selected' : ''}`}
+                          >
+                            {manager ? (
+                              <td className="table-td table-check-col">
+                                <ThemeCheckbox
+                                  checked={checked}
+                                  onChange={() => toggleOne(item.id)}
+                                  disabled={bulkBusy}
+                                  aria-label={`Select ${title}`}
+                                />
+                              </td>
+                            ) : null}
+                            <td className="table-td">
+                              <Link to={ROUTES.DISCOUNT_EDIT(item.id)} className="table-row-link">
+                                {title}
+                              </Link>
+                              <div className="text-xs text-slate-500 mt-0.5">
+                                {item.summary || formatValue(item)}
                               </div>
-                            )}
-                          </td>
+                            </td>
                           <td className="table-td">
-                            {item.min_subtotal != null ? formatOrderMoney(item.min_subtotal) : '—'}
+                            <span
+                              className={`badge ${
+                                item.status === 'active'
+                                  ? 'bg-success-500 text-white'
+                                  : item.status === 'expired'
+                                    ? 'bg-slate-400 text-white'
+                                    : item.is_active
+                                      ? 'bg-warning-500 text-white'
+                                      : 'bg-danger-500 text-white'
+                              }`}
+                            >
+                              {item.status || (item.is_active ? 'active' : 'disabled')}
+                            </span>
                           </td>
+                          <td className="table-td">{item.method_label || item.method || '—'}</td>
+                          <td className="table-td">{item.class_label || item.type_label || '—'}</td>
                           <td className="table-td">
                             {item.used_count}
                             {item.usage_limit ? ` / ${item.usage_limit}` : ''}
                           </td>
                           <td className="table-td text-sm">{formatValidity(item)}</td>
                           <td className="table-td">
-                            <span
-                              className={`badge ${
-                                item.is_active ? 'bg-success-500 text-white' : 'bg-danger-500 text-white'
-                              }`}
-                            >
-                              {item.is_active ? 'Active' : 'Inactive'}
-                            </span>
-                          </td>
-                          <td className="table-td">
                             <TableActionsDropdown
                               items={[
-                                ...(canManageCatalog(user)
+                                ...(manager
                                   ? [
                                       {
                                         key: 'edit',
@@ -329,6 +455,19 @@ export default function DiscountsIndexPage() {
                                         icon: 'clarity:note-edit-line',
                                         to: ROUTES.DISCOUNT_EDIT(item.id),
                                       },
+                                      item.is_active
+                                        ? {
+                                            key: 'deactivate',
+                                            label: 'Deactivate',
+                                            icon: 'heroicons-outline:pause',
+                                            onClick: () => setDiscountActive(item, false),
+                                          }
+                                        : {
+                                            key: 'activate',
+                                            label: 'Activate',
+                                            icon: 'heroicons-outline:play',
+                                            onClick: () => setDiscountActive(item, true),
+                                          },
                                       {
                                         key: 'delete',
                                         label: 'Delete',
@@ -341,8 +480,9 @@ export default function DiscountsIndexPage() {
                               ]}
                             />
                           </td>
-                        </tr>
-                      ))}
+                          </tr>
+                        )
+                      })}
                   </tbody>
                 </table>
               </div>
@@ -376,6 +516,43 @@ export default function DiscountsIndexPage() {
           )}
         </div>
       </div>
+
+      {manager ? (
+        <BulkActionBar
+          count={selectedCount}
+          label={selectedCount === 1 ? 'discount selected' : 'discounts selected'}
+          disabled={bulkBusy}
+          onClear={clearSelection}
+        >
+          <button
+            type="button"
+            className="btn btn-outline-dark btn-sm btn-with-icon"
+            disabled={bulkBusy}
+            onClick={() => handleBulkSetActive(true)}
+          >
+            <Icon icon="heroicons-outline:play" className="text-base" />
+            Activate
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline-dark btn-sm btn-with-icon"
+            disabled={bulkBusy}
+            onClick={() => handleBulkSetActive(false)}
+          >
+            <Icon icon="heroicons-outline:pause" className="text-base" />
+            Deactivate
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline-danger btn-sm btn-with-icon"
+            disabled={bulkBusy}
+            onClick={handleBulkDelete}
+          >
+            <Icon icon="fluent:delete-28-regular" className="text-base" />
+            Delete
+          </button>
+        </BulkActionBar>
+      ) : null}
     </>
   )
 }

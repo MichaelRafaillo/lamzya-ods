@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Breadcrumb from '../../components/layout/Breadcrumb'
 import orderService from '../../services/orderService'
 import { ROUTES } from '../../constants/routes'
@@ -10,9 +10,19 @@ import OrderForm, { formToPayload, orderToForm } from './OrderForm'
 export default function OrdersCreatePage() {
   const navigate = useNavigate()
   const toast = useToast()
+  const [searchParams] = useSearchParams()
   const [form, setForm] = useState(orderToForm())
   const [fieldErrors, setFieldErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    const customerId = searchParams.get('customer_id')
+    if (!customerId) return
+    setForm((prev) => ({
+      ...prev,
+      customer_id: String(customerId),
+    }))
+  }, [searchParams])
 
   const clearFieldError = (name) => {
     setFieldErrors((prev) => {

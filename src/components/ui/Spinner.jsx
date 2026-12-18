@@ -1,3 +1,5 @@
+import { ContentLoader } from './PageLoader'
+
 const SIZE_CLASS = {
   sm: 'ui-spinner--sm',
   md: 'ui-spinner--md',
@@ -24,11 +26,6 @@ export default function Spinner({
   )
 }
 
-export function LoadingBlock({ label = 'Loading...', size = 'lg', className = '' }) {
-  return (
-    <div className={`ui-loading-block ${className}`.trim()} role="status" aria-live="polite">
-      <Spinner size={size} label={label} announce={false} />
-      {label ? <p className="ui-loading-block-label">{label}</p> : null}
-    </div>
-  )
+export function LoadingBlock({ label = 'Loading', className = '' }) {
+  return <ContentLoader label={label} className={className} />
 }

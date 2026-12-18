@@ -23,7 +23,7 @@ const SHIPMENT_ICONS = {
 }
 
 const PAYMENT_ICONS = {
-  shopify_prepaid: 'heroicons-outline:shopping-bag',
+  prepaid: 'heroicons-outline:shopping-bag',
   bosta_cod: 'heroicons-outline:currency-dollar',
   cash: 'heroicons-outline:banknotes',
   visa: 'heroicons-outline:credit-card',

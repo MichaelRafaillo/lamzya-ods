@@ -32,14 +32,14 @@ const STATUS_LABELS = {
 
 const PAYMENT_LABELS = {
   en: {
-    shopify_prepaid: 'Shopify prepaid',
+    prepaid: 'Prepaid',
     bosta_cod: 'Bosta COD',
     cash: 'Cash',
     visa: 'Visa',
     instapay: 'Instapay',
   },
   ar: {
-    shopify_prepaid: 'مدفوع مسبقاً (Shopify)',
+    prepaid: 'مدفوع مسبقاً',
     bosta_cod: 'تحصيل بوبا',
     cash: 'نقدي',
     visa: 'فيزا',

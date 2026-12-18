@@ -4,9 +4,9 @@ import OptionRadioCard from './OptionRadioCard'
 import { paymentMethodsForShipment } from '../../constants/roles'
 
 const PAYMENT_CARD_META = {
-  shopify_prepaid: {
+  prepaid: {
     icon: 'heroicons-outline:shopping-bag',
-    hint: 'Already paid on Shopify',
+    hint: 'Already paid',
   },
   bosta_cod: {
     icon: 'heroicons-outline:currency-dollar',
@@ -52,13 +52,13 @@ export default function EditPaymentModal({
           ? 'false'
           : '',
     )
-    setIsPaid(method === 'shopify_prepaid' ? true : Boolean(order.is_paid))
+    setIsPaid(method === 'prepaid' ? true : Boolean(order.is_paid))
   }, [open, order])
 
   if (!open || !order) return null
 
   const paymentOptions = paymentMethodsForShipment(order.shipment_method)
-  const prepaidLocksPaid = paymentMethod === 'shopify_prepaid'
+  const prepaidLocksPaid = paymentMethod === 'prepaid'
 
   const handleConfirm = () => {
     if (!paymentMethod) return
@@ -106,7 +106,7 @@ export default function EditPaymentModal({
                 onChange={(event) => {
                   const next = event.target.value
                   setPaymentMethod(next)
-                  if (next === 'shopify_prepaid') {
+                  if (next === 'prepaid') {
                     setIsPaid(true)
                     setBostaCodCollected('')
                   } else if (next !== 'bosta_cod') {
@@ -174,7 +174,7 @@ export default function EditPaymentModal({
               title="Paid"
               hint={
                 prepaidLocksPaid
-                  ? 'Shopify prepaid is always paid'
+                  ? 'Prepaid is always paid'
                   : 'Money has been received'
               }
             />

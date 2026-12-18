@@ -558,7 +558,7 @@ export default function DashboardPage() {
                 <header className="card-header">
                   <h4 className="card-title">Orders placed</h4>
                   <p className="text-sm text-slate-500 dark:text-slate-400 mb-0 mt-1">
-                    By Shopify order date (or created date)
+                    By order date (or created date)
                   </p>
                 </header>
                 <div className="card-body p-4 pt-2">

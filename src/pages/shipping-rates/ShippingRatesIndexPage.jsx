@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '@iconify/react'
 import Breadcrumb from '../../components/layout/Breadcrumb'
+import BulkActionBar from '../../components/ui/BulkActionBar'
 import TableActionsDropdown from '../../components/ui/TableActionsDropdown'
+import ThemeCheckbox from '../../components/ui/ThemeCheckbox'
 import Spinner, { LoadingBlock } from '../../components/ui/Spinner'
 import TableEmptyState from '../../components/ui/TableEmptyState'
 import FilterChips from '../../components/ui/FilterChips'
 import Alert from '../../components/ui/Alert'
 import useQueryFilters from '../../hooks/useQueryFilters'
+import useRowSelection from '../../hooks/useRowSelection'
 import shippingRateService from '../../services/shippingRateService'
 import { ROUTES } from '../../constants/routes'
 import { ACTIVE_FILTER_OPTIONS, canManageCatalog } from '../../constants/roles'
@@ -41,8 +44,10 @@ export default function ShippingRatesIndexPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [filterOpen, setFilterOpen] = useState(false)
+  const [bulkBusy, setBulkBusy] = useState(false)
   const filterRef = useRef(null)
   const requestIdRef = useRef(0)
+  const manager = canManageCatalog(user)
 
   const isActive = VALID_ACTIVE.has(filters.is_active) ? filters.is_active : ''
   const listFilters = {
@@ -91,6 +96,19 @@ export default function ShippingRatesIndexPage() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
+  const {
+    selectedCount,
+    allPageSelected,
+    somePageSelected,
+    toggleOne,
+    toggleAll,
+    clearSelection,
+    isSelected,
+    selectedList,
+  } = useRowSelection(items, {
+    resetKey: `${listFilters.search}|${listFilters.is_active}|${listFilters.page}`,
+  })
+
   const handleDelete = async (item) => {
     try {
       await confirm({
@@ -102,6 +120,7 @@ export default function ShippingRatesIndexPage() {
         onConfirm: async () => {
           const response = await shippingRateService.remove(item.id)
           await loadItems(listFilters)
+          clearSelection()
           toast.fromResponse(response, { fallback: 'Shipping rate deleted successfully.' })
         },
       })
@@ -109,6 +128,38 @@ export default function ShippingRatesIndexPage() {
       toast.fromError(err, 'Failed to delete shipping rate.')
     }
   }
+
+  const handleBulkDelete = async () => {
+    const count = selectedList.length
+    if (!count) return
+    try {
+      await confirm({
+        title: 'Delete shipping rates',
+        message: `Delete ${count} selected shipping rate${count === 1 ? '' : 's'}? This cannot be undone.`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        variant: 'danger',
+        onConfirm: async () => {
+          setBulkBusy(true)
+          try {
+            for (const id of selectedList) {
+              await shippingRateService.remove(id)
+            }
+            clearSelection()
+            await loadItems(listFilters)
+            toast.success(`Deleted ${count} shipping rate${count === 1 ? '' : 's'}.`)
+          } finally {
+            setBulkBusy(false)
+          }
+        },
+      })
+    } catch (err) {
+      setBulkBusy(false)
+      toast.fromError(err, 'Failed to delete shipping rates.')
+    }
+  }
+
+  const tableColSpan = manager ? 9 : 8
 
   const activeFilterCount = [listFilters.is_active].filter(Boolean).length
   const hasActiveQuery = Boolean(listFilters.search || listFilters.is_active)
@@ -234,9 +285,20 @@ export default function ShippingRatesIndexPage() {
           <div className="overflow-x-auto -mx-6">
             <div className="inline-block min-w-full align-middle">
               <div className="overflow-visible">
-                <table className="min-w-full divide-y divide-slate-100 table-fixed dark:divide-slate-700">
+                <table className="admin-data-table min-w-full divide-y divide-slate-100 table-fixed dark:divide-slate-700">
                   <thead className="bg-slate-200 dark:bg-slate-700">
                     <tr>
+                      {manager ? (
+                        <th className="table-th table-check-col">
+                          <ThemeCheckbox
+                            checked={allPageSelected}
+                            indeterminate={somePageSelected && !allPageSelected}
+                            onChange={toggleAll}
+                            disabled={!hasRows || bulkBusy}
+                            aria-label="Select all shipping rates on this page"
+                          />
+                        </th>
+                      ) : null}
                       <th className="table-th">Name</th>
                       <th className="table-th">Method</th>
                       <th className="table-th">Zones</th>
@@ -250,7 +312,7 @@ export default function ShippingRatesIndexPage() {
                   <tbody className="bg-white divide-y divide-slate-100 dark:bg-slate-800 dark:divide-slate-700">
                     {loading && !hasRows && (
                       <tr>
-                        <td className="table-td table-empty-cell" colSpan={8}>
+                        <td className="table-td table-empty-cell" colSpan={tableColSpan}>
                           <LoadingBlock label="Loading shipping rates..." />
                         </td>
                       </tr>
@@ -258,7 +320,7 @@ export default function ShippingRatesIndexPage() {
 
                     {!hasRows && !loading && (
                       <tr>
-                        <td className="table-td table-empty-cell" colSpan={8}>
+                        <td className="table-td table-empty-cell" colSpan={tableColSpan}>
                           {hasActiveQuery ? (
                             <TableEmptyState
                               title="No Shipping Rates With The Applied Filters"
@@ -282,10 +344,30 @@ export default function ShippingRatesIndexPage() {
                     )}
 
                     {hasRows &&
-                      items.map((item) => (
-                        <tr key={item.id} className="even:bg-slate-50 dark:even:bg-slate-700">
+                      items.map((item) => {
+                        const checked = isSelected(item.id)
+                        return (
+                          <tr
+                            key={item.id}
+                            className={`even:bg-slate-50 dark:even:bg-slate-700 ${checked ? 'is-selected' : ''}`}
+                          >
+                            {manager ? (
+                              <td className="table-td table-check-col">
+                                <ThemeCheckbox
+                                  checked={checked}
+                                  onChange={() => toggleOne(item.id)}
+                                  disabled={bulkBusy}
+                                  aria-label={`Select ${item.name}`}
+                                />
+                              </td>
+                            ) : null}
                           <td className="table-td">
-                            <div className="font-medium text-slate-900 dark:text-white">{item.name}</div>
+                            <Link
+                              to={ROUTES.SHIPPING_RATE_EDIT(item.id)}
+                              className="table-row-link"
+                            >
+                              {item.name}
+                            </Link>
                             <div className="text-xs text-slate-500">{item.code}</div>
                           </td>
                           <td className="table-td">{item.shipment_method_label || item.shipment_method}</td>
@@ -313,7 +395,7 @@ export default function ShippingRatesIndexPage() {
                           <td className="table-td">
                             <TableActionsDropdown
                               items={[
-                                ...(canManageCatalog(user)
+                                ...(manager
                                   ? [
                                       {
                                         key: 'edit',
@@ -333,8 +415,9 @@ export default function ShippingRatesIndexPage() {
                               ]}
                             />
                           </td>
-                        </tr>
-                      ))}
+                          </tr>
+                        )
+                      })}
                   </tbody>
                 </table>
               </div>
@@ -368,6 +451,25 @@ export default function ShippingRatesIndexPage() {
           )}
         </div>
       </div>
+
+      {manager ? (
+        <BulkActionBar
+          count={selectedCount}
+          label={selectedCount === 1 ? 'shipping rate selected' : 'shipping rates selected'}
+          disabled={bulkBusy}
+          onClear={clearSelection}
+        >
+          <button
+            type="button"
+            className="btn btn-outline-danger btn-sm btn-with-icon"
+            disabled={bulkBusy}
+            onClick={handleBulkDelete}
+          >
+            <Icon icon="fluent:delete-28-regular" className="text-base" />
+            Delete
+          </button>
+        </BulkActionBar>
+      ) : null}
     </>
   )
 }

@@ -4,8 +4,10 @@ import { Icon } from '@iconify/react'
 import Breadcrumb from '../../components/layout/Breadcrumb'
 import Alert from '../../components/ui/Alert'
 import FormField, { fieldControlClass } from '../../components/ui/FormField'
+import ImageDropzone from '../../components/ui/ImageDropzone'
 import { LoadingBlock } from '../../components/ui/Spinner'
-import categoryService from '../../services/categoryService'
+import ThemeCheckbox from '../../components/ui/ThemeCheckbox'
+import collectionService from '../../services/collectionService'
 import productService from '../../services/productService'
 import { PRODUCT_STATUSES, VARIANT_STATUSES } from '../../constants/roles'
 import { ROUTES } from '../../constants/routes'
@@ -45,7 +47,7 @@ export default function ProductForm({ mode = 'create', productId = null }) {
   const navigate = useNavigate()
   const toast = useToast()
   const [form, setForm] = useState(emptyProductForm())
-  const [categories, setCategories] = useState([])
+  const [collections, setCollections] = useState([])
   const [fieldErrors, setFieldErrors] = useState({})
   const [loading, setLoading] = useState(mode === 'edit')
   const [submitting, setSubmitting] = useState(false)
@@ -60,7 +62,7 @@ export default function ProductForm({ mode = 'create', productId = null }) {
   }
 
   useEffect(() => {
-    categoryService.options().then(setCategories).catch(() => setCategories([]))
+    collectionService.options().then(setCollections).catch(() => setCollections([]))
   }, [])
 
   useEffect(() => {
@@ -589,25 +591,37 @@ export default function ProductForm({ mode = 'create', productId = null }) {
 
           <div className="space-y-5 product-form-sidebar-sticky">
             <div className="card">
-              <CardSectionHeader title="Organization" subtitle="Category and visibility." />
+              <CardSectionHeader title="Organization" subtitle="Collections and visibility." />
               <div className="card-body p-6 space-y-5">
-                <FormField id="category_id" label="Category" error={fieldErrors.category_id}>
-                  <select
-                    id="category_id"
-                    className={fieldControlClass(fieldErrors.category_id)}
-                    value={form.category_id}
-                    onChange={(e) => {
-                      setForm((p) => ({ ...p, category_id: e.target.value }))
-                      clearError('category_id')
-                    }}
-                  >
-                    <option value="">Select category</option>
-                    {categories.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </option>
-                    ))}
-                  </select>
+                <FormField id="collection_ids" label="Collections" error={fieldErrors.collection_ids}>
+                  <div className="max-h-48 space-y-2 overflow-y-auto rounded border border-slate-200 p-3 dark:border-slate-700">
+                    {collections.filter((item) => item.type !== 'automated').length === 0 ? (
+                      <p className="text-sm text-slate-500">No manual collections yet.</p>
+                    ) : (
+                      collections
+                        .filter((item) => item.type !== 'automated')
+                        .map((item) => {
+                          const checked = (form.collection_ids || []).includes(item.id)
+                          return (
+                            <ThemeCheckbox
+                              key={item.id}
+                              checked={checked}
+                              label={item.name}
+                              onChange={(event) => {
+                                setForm((previous) => {
+                                  const current = previous.collection_ids || []
+                                  const next = event.target.checked
+                                    ? [...current, item.id]
+                                    : current.filter((id) => id !== item.id)
+                                  return { ...previous, collection_ids: next }
+                                })
+                                clearError('collection_ids')
+                              }}
+                            />
+                          )
+                        })
+                    )}
+                  </div>
                 </FormField>
 
                 <FormField id="status" label="Status" error={fieldErrors.status}>
@@ -662,21 +676,23 @@ export default function ProductForm({ mode = 'create', productId = null }) {
                   </div>
                 )}
 
-                <FormField
-                  id="images"
-                  label="Upload images"
-                  hint="PNG, JPEG, WebP, or GIF. You can select multiple files."
-                >
-                  <input
+                <FormField id="images" label="Upload images">
+                  <ImageDropzone
                     id="images"
-                    type="file"
-                    accept="image/png,image/jpeg,image/jpg,image/webp,image/gif"
                     multiple
-                    className={fieldControlClass()}
-                    onChange={(e) => {
-                      const files = [...(e.target.files || [])]
-                      setForm((p) => ({ ...p, images: files }))
-                    }}
+                    emptyTitle="Drag and drop product images here"
+                    hint="PNG, JPEG, WebP, or GIF. You can drop multiple files."
+                    valueLabel={
+                      form.images?.length
+                        ? `${form.images.length} new file${form.images.length === 1 ? '' : 's'} selected`
+                        : undefined
+                    }
+                    onFiles={(files) => setForm((p) => ({ ...p, images: files }))}
+                    onClear={
+                      form.images?.length
+                        ? () => setForm((p) => ({ ...p, images: [] }))
+                        : undefined
+                    }
                   />
                 </FormField>
               </div>

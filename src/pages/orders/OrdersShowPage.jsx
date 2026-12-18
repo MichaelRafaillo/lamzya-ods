@@ -28,7 +28,8 @@ import {
   formatOrderDate,
   formatOrderDateTime,
   formatOrderMoney,
-  formatShopifyOrderDate,
+  formatFriendlyOrderDate,
+  resolveOrderDate,
   isClosedOrder,
   orderDisplayName,
   orderStatusIcon,
@@ -320,8 +321,8 @@ export default function OrdersShowPage() {
 
             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 rounded-md overflow-hidden bg-slate-900 dark:bg-slate-950">
               <HeaderStat label="Order date">
-                {order.shopify_ordered_at
-                  ? formatShopifyOrderDate(order.shopify_ordered_at)
+                {resolveOrderDate(order)
+                  ? formatFriendlyOrderDate(resolveOrderDate(order))
                   : '—'}
               </HeaderStat>
               <HeaderStat label="Delivery">
@@ -528,6 +529,72 @@ export default function OrdersShowPage() {
 
           <div className="xl:col-span-4 col-span-12 space-y-5">
             <div className="card">
+              <CardSectionHeader title="Conversion" />
+              <div className="card-body p-6 space-y-3">
+                {[
+                  {
+                    key: 'fraud',
+                    label: 'Fraud risk',
+                    icon: 'heroicons-outline:shield-check',
+                    value: order.conversion?.fraud_risk || 'Not available',
+                  },
+                  {
+                    key: 'sessions',
+                    label: 'Sessions',
+                    icon: 'heroicons-outline:chart-bar',
+                    value: order.conversion?.sessions_label || '—',
+                  },
+                  {
+                    key: 'first_session',
+                    label: 'First session',
+                    icon: 'heroicons-outline:eye',
+                    value: order.conversion?.first_session || '—',
+                  },
+                  {
+                    key: 'source',
+                    label: 'Source',
+                    icon: 'heroicons-outline:cursor-arrow-rays',
+                    value: order.conversion?.source || '—',
+                  },
+                  {
+                    key: 'landing',
+                    label: 'Landing page',
+                    icon: 'heroicons-outline:square-2-stack',
+                    value: order.conversion?.landing_page || '—',
+                    title: order.conversion?.landing_page || undefined,
+                    truncate: true,
+                  },
+                  {
+                    key: 'visited',
+                    label: 'Visited',
+                    icon: 'heroicons-outline:calendar',
+                    value: order.conversion?.visited_at
+                      ? formatOrderDateTime(order.conversion.visited_at)
+                      : '—',
+                  },
+                ].map((row) => (
+                  <div
+                    key={row.key}
+                    className="flex items-start justify-between gap-3 text-sm"
+                  >
+                    <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 min-w-0">
+                      <Icon icon={row.icon} className="text-base shrink-0" aria-hidden="true" />
+                      <span>{row.label}</span>
+                    </div>
+                    <div
+                      className={`text-right text-slate-900 dark:text-white font-medium min-w-0 ${
+                        row.truncate ? 'truncate max-w-[55%]' : ''
+                      }`}
+                      title={row.title}
+                    >
+                      {row.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="card">
               <CardSectionHeader
                 title="Fulfillment"
                 action={
@@ -662,8 +729,6 @@ export default function OrdersShowPage() {
             <div className="card">
               <CardSectionHeader title="Integrations" />
               <div className="card-body p-6 grid grid-cols-1 gap-4">
-                <MetaItem label="Shopify GID">{order.shopify_gid}</MetaItem>
-                <MetaItem label="Shopify order #">{order.shopify_order_number}</MetaItem>
                 <MetaItem label="Created">{formatOrderDateTime(order.created_at)}</MetaItem>
                 <MetaItem label="Bosta delivery ID">{order.bosta_delivery_id}</MetaItem>
               </div>

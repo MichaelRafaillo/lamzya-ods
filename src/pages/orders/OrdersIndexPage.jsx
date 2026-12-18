@@ -23,7 +23,6 @@ import {
   ORDER_SHIPMENT_METHODS,
   ORDER_PAYMENT_METHODS,
   ORDER_FEEDBACK_STATUSES,
-  SHOPIFY_LINK_FILTERS,
 } from '../../constants/roles'
 import { useAuth } from '../../contexts/AuthContext'
 import { useConfirm } from '../../contexts/ConfirmContext'
@@ -35,7 +34,8 @@ import {
   canDeleteOrder,
   formatOrderDate,
   formatOrderMoney,
-  formatShopifyOrderDate,
+  formatFriendlyOrderDate,
+  resolveOrderDate,
   orderDisplayName,
   orderStatusIcon,
   isClosedOrder,
@@ -51,7 +51,6 @@ const VALID_STATUS = new Set(ORDER_STATUSES.map((s) => s.value))
 const VALID_SHIPMENT = new Set(ORDER_SHIPMENT_METHODS.map((s) => s.value))
 const VALID_PAYMENT = new Set(ORDER_PAYMENT_METHODS.map((s) => s.value))
 const VALID_FEEDBACK = new Set(ORDER_FEEDBACK_STATUSES.map((s) => s.value))
-const VALID_LINKED = new Set(SHOPIFY_LINK_FILTERS.map((s) => s.value))
 const TABLE_COLSPAN = 9
 const TABLE_COLSPAN_MANAGER = 10
 
@@ -68,8 +67,8 @@ export default function OrdersIndexPage() {
       'payment_method',
       'feedback_status',
       'driver_user_id',
-      'linked_to_shopify',
       'is_paid',
+      'customer_id',
     ],
   })
 
@@ -96,10 +95,10 @@ export default function OrdersIndexPage() {
   const shipmentMethod = VALID_SHIPMENT.has(filters.shipment_method) ? filters.shipment_method : ''
   const paymentMethod = VALID_PAYMENT.has(filters.payment_method) ? filters.payment_method : ''
   const feedbackStatus = VALID_FEEDBACK.has(filters.feedback_status) ? filters.feedback_status : ''
-  const linkedToShopify = VALID_LINKED.has(filters.linked_to_shopify) ? filters.linked_to_shopify : ''
   const isPaidFilter =
     filters.is_paid === 'true' || filters.is_paid === 'false' ? filters.is_paid : ''
   const driverUserId = filters.driver_user_id || ''
+  const customerId = filters.customer_id || ''
   const listFilters = {
     search: filters.search,
     status,
@@ -107,8 +106,8 @@ export default function OrdersIndexPage() {
     payment_method: paymentMethod,
     feedback_status: feedbackStatus,
     driver_user_id: driverUserId,
-    linked_to_shopify: linkedToShopify,
     is_paid: isPaidFilter,
+    customer_id: customerId,
     page: filters.page,
   }
 
@@ -125,8 +124,8 @@ export default function OrdersIndexPage() {
         payment_method: nextFilters.payment_method || undefined,
         feedback_status: nextFilters.feedback_status || undefined,
         driver_user_id: nextFilters.driver_user_id || undefined,
-        linked_to_shopify: nextFilters.linked_to_shopify || undefined,
         is_paid: nextFilters.is_paid || undefined,
+        customer_id: nextFilters.customer_id || undefined,
         page: nextFilters.page,
       })
 
@@ -152,8 +151,8 @@ export default function OrdersIndexPage() {
     listFilters.payment_method,
     listFilters.feedback_status,
     listFilters.driver_user_id,
-    listFilters.linked_to_shopify,
     listFilters.is_paid,
+    listFilters.customer_id,
     listFilters.page,
   ])
 
@@ -516,7 +515,6 @@ export default function OrdersIndexPage() {
     listFilters.is_paid,
     listFilters.feedback_status,
     listFilters.driver_user_id,
-    listFilters.linked_to_shopify,
   ].filter(Boolean).length
 
   const hasActiveQuery = Boolean(
@@ -526,8 +524,7 @@ export default function OrdersIndexPage() {
       listFilters.payment_method ||
       listFilters.is_paid ||
       listFilters.feedback_status ||
-      listFilters.driver_user_id ||
-      listFilters.linked_to_shopify,
+      listFilters.driver_user_id,
   )
   const hasRows = items.length > 0
 
@@ -582,14 +579,6 @@ export default function OrdersIndexPage() {
           onRemove: () => setFilters({ driver_user_id: '', page: 1 }),
         }
       : null,
-    listFilters.linked_to_shopify
-      ? {
-          key: 'linked_to_shopify',
-          label: 'Shopify',
-          value: SHOPIFY_LINK_FILTERS.find((s) => s.value === listFilters.linked_to_shopify)?.label,
-          onRemove: () => setFilters({ linked_to_shopify: '', page: 1 }),
-        }
-      : null,
   ].filter(Boolean)
 
   const clearAllFilters = () => {
@@ -600,7 +589,6 @@ export default function OrdersIndexPage() {
       is_paid: '',
       feedback_status: '',
       driver_user_id: '',
-      linked_to_shopify: '',
       page: 1,
     })
     setFilterOpen(false)
@@ -715,21 +703,6 @@ export default function OrdersIndexPage() {
                     ))}
                   </select>
                 </div>
-                <div className="fromGroup mb-3">
-                  <label className="block capitalize form-label">Shopify</label>
-                  <select
-                    className="form-control py-2"
-                    value={listFilters.linked_to_shopify}
-                    onChange={(e) => setFilters({ linked_to_shopify: e.target.value, page: 1 })}
-                  >
-                    <option value="">All</option>
-                    {SHOPIFY_LINK_FILTERS.map((item) => (
-                      <option key={item.value} value={item.value}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
                 <button
                   type="button"
                   className="btn btn-outline-dark btn-sm w-full"
@@ -794,7 +767,7 @@ export default function OrdersIndexPage() {
 
           <div className="table-h-scroll -mx-6">
             <table
-              className={`min-w-full divide-y divide-slate-100 dark:divide-slate-700 table-has-sticky-cols${
+              className={`admin-data-table min-w-full divide-y divide-slate-100 dark:divide-slate-700 table-has-sticky-cols${
                 manager ? ' table-has-sticky-cols--with-check' : ''
               }`}
             >
@@ -865,7 +838,10 @@ export default function OrdersIndexPage() {
                     const checked = selectedIds.has(item.id)
 
                     return (
-                      <tr key={item.id} className="even:bg-slate-50 dark:even:bg-slate-700">
+                      <tr
+                        key={item.id}
+                        className={`even:bg-slate-50 dark:even:bg-slate-700 ${checked ? 'is-selected' : ''}`}
+                      >
                         {manager ? (
                           <td className="table-td table-sticky-col table-sticky-check">
                             <ThemeCheckbox
@@ -883,9 +859,9 @@ export default function OrdersIndexPage() {
                           >
                             {orderDisplayName(item)}
                           </Link>
-                          {item.shopify_ordered_at ? (
+                          {resolveOrderDate(item) ? (
                             <div className="text-xs text-slate-500 mt-1">
-                              {formatShopifyOrderDate(item.shopify_ordered_at, { includeTime: false })}
+                              {formatFriendlyOrderDate(resolveOrderDate(item), { includeTime: false })}
                             </div>
                           ) : null}
                         </td>

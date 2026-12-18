@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Breadcrumb from '../../components/layout/Breadcrumb'
 import FormField, { fieldControlClass } from '../../components/ui/FormField'
+import ImageDropzone from '../../components/ui/ImageDropzone'
+import ThemeCheckbox from '../../components/ui/ThemeCheckbox'
 import userService from '../../services/userService'
 import { USER_ROLES } from '../../constants/roles'
 import { ROUTES } from '../../constants/routes'
@@ -187,30 +189,35 @@ export default function UsersCreatePage() {
             </div>
 
             <FormField id="avatar" label="Profile Image" error={fieldErrors.avatar}>
-              <div className="user-avatar-field">
-                {avatarPreview ? (
-                  <img src={avatarPreview} alt="Avatar preview" className="user-avatar-preview" />
-                ) : null}
-                <input
-                  id="avatar"
-                  type="file"
-                  name="avatar"
-                  accept="image/png,image/jpeg,image/jpg,image/webp,image/gif"
-                  className={fieldControlClass(fieldErrors.avatar)}
-                  onChange={handleChange}
-                />
-              </div>
+              <ImageDropzone
+                id="avatar"
+                emptyTitle="Drag and drop a profile image"
+                hint="PNG, JPEG, WebP, or GIF"
+                previewUrl={avatarPreview || undefined}
+                onFiles={(files) => {
+                  const file = files[0] || null
+                  setForm((prev) => ({ ...prev, avatar: file }))
+                  setAvatarPreview(file ? URL.createObjectURL(file) : '')
+                  clearFieldError('avatar')
+                }}
+                onClear={
+                  form.avatar || avatarPreview
+                    ? () => {
+                        setForm((prev) => ({ ...prev, avatar: null }))
+                        setAvatarPreview('')
+                      }
+                    : undefined
+                }
+              />
             </FormField>
 
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                name="is_active"
-                checked={form.is_active}
-                onChange={handleChange}
-              />
-              <span className="text-slate-600 dark:text-slate-300 text-sm">Active account</span>
-            </label>
+            <ThemeCheckbox
+              name="is_active"
+              checked={form.is_active}
+              onChange={handleChange}
+              label="Active account"
+              labelClassName="text-slate-600 dark:text-slate-300 text-sm"
+            />
 
             <div className="flex gap-3">
               <button type="submit" className="btn btn-dark btn-sm" disabled={submitting}>

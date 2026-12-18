@@ -7,6 +7,7 @@ import {
   canViewCustomers,
   canAccessStaffOrders,
   canManageInventory,
+  canManageAiSettings,
 } from "../../constants/roles";
 import { useAuth } from "../../contexts/AuthContext";
 
@@ -109,6 +110,48 @@ export default function Sidebar({
               </span>
             </NavLink>
           </li>
+          <li>
+            <NavLink
+              to={ROUTES.ASSISTANT}
+              className={({ isActive }) =>
+                `navItem ${isActive ? "active" : ""}`
+              }
+              onClick={onClose}
+            >
+              <span className="flex items-center">
+                <Icon className="nav-icon" icon="heroicons-outline:bolt" />
+                <span>Zyra</span>
+              </span>
+            </NavLink>
+          </li>
+          <li>
+            <NavLink
+              to={ROUTES.ANALYTICS}
+              end
+              className={({ isActive }) =>
+                `navItem ${isActive ? "active" : ""}`
+              }
+              onClick={onClose}
+            >
+              <span className="flex items-center">
+                <Icon className="nav-icon" icon="heroicons-outline:chart-bar" />
+                <span>Analytics</span>
+              </span>
+            </NavLink>
+            <ul className="sidebar-submenu">
+              <li>
+                <NavLink
+                  to={ROUTES.ANALYTICS_REPORTS}
+                  className={({ isActive }) =>
+                    `navItem ${isActive ? "active" : ""}`
+                  }
+                  onClick={onClose}
+                >
+                  <span>Reports</span>
+                </NavLink>
+              </li>
+            </ul>
+          </li>
 
           {canManageUsers(user) && (
             <>
@@ -134,6 +177,7 @@ export default function Sidebar({
             <>
               <li className="sidebar-menu-title">SALES</li>
               {canViewCustomers(user) && (
+              <>
               <li>
                 <NavLink
                   to={ROUTES.CUSTOMERS}
@@ -151,6 +195,24 @@ export default function Sidebar({
                   </span>
                 </NavLink>
               </li>
+              <li>
+                <NavLink
+                  to={ROUTES.SEGMENTS}
+                  className={({ isActive }) =>
+                    `navItem ${isActive ? "active" : ""}`
+                  }
+                  onClick={onClose}
+                >
+                  <span className="flex items-center">
+                    <Icon
+                      className="nav-icon"
+                      icon="heroicons-outline:funnel"
+                    />
+                    <span>Segments</span>
+                  </span>
+                </NavLink>
+              </li>
+              </>
               )}
               {canAccessStaffOrders(user) && (
               <>
@@ -169,6 +231,23 @@ export default function Sidebar({
                       icon="heroicons-outline:clipboard-document-list"
                     />
                     <span>Orders</span>
+                  </span>
+                </NavLink>
+              </li>
+              <li>
+                <NavLink
+                  to={ROUTES.ABANDONED_CHECKOUTS}
+                  className={({ isActive }) =>
+                    `navItem ${isActive ? "active" : ""}`
+                  }
+                  onClick={onClose}
+                >
+                  <span className="flex items-center">
+                    <Icon
+                      className="nav-icon"
+                      icon="heroicons-outline:shopping-cart"
+                    />
+                    <span>Abandoned checkouts</span>
                   </span>
                 </NavLink>
               </li>
@@ -199,7 +278,7 @@ export default function Sidebar({
               <li className="sidebar-menu-title">CATALOG</li>
               <li>
                 <NavLink
-                  to={ROUTES.CATEGORIES}
+                  to={ROUTES.COLLECTIONS}
                   className={({ isActive }) =>
                     `navItem ${isActive ? "active" : ""}`
                   }
@@ -207,7 +286,7 @@ export default function Sidebar({
                 >
                   <span className="flex items-center">
                     <Icon className="nav-icon" icon="heroicons-outline:tag" />
-                    <span>Categories</span>
+                    <span>Collections</span>
                   </span>
                 </NavLink>
               </li>
@@ -222,6 +301,29 @@ export default function Sidebar({
                   <span className="flex items-center">
                     <Icon className="nav-icon" icon="heroicons-outline:cube" />
                     <span>Products</span>
+                  </span>
+                </NavLink>
+              </li>
+            </>
+          )}
+
+          {canViewCatalog(user) && (
+            <>
+              <li className="sidebar-menu-title">STOREFRONT</li>
+              <li>
+                <NavLink
+                  to={ROUTES.CMS_PAGES}
+                  className={({ isActive }) =>
+                    `navItem ${isActive ? "active" : ""}`
+                  }
+                  onClick={onClose}
+                >
+                  <span className="flex items-center">
+                    <Icon
+                      className="nav-icon"
+                      icon="heroicons-outline:document-text"
+                    />
+                    <span>Pages</span>
                   </span>
                 </NavLink>
               </li>
@@ -320,6 +422,63 @@ export default function Sidebar({
                   </NavLink>
                 </li>
               )}
+            </>
+          )}
+
+          {canManageAiSettings(user) && (
+            <>
+              <li className="sidebar-menu-title">SETTINGS</li>
+              <li>
+                <NavLink
+                  to={ROUTES.AI_SETTINGS}
+                  className={({ isActive }) =>
+                    `navItem ${isActive ? "active" : ""}`
+                  }
+                  onClick={onClose}
+                >
+                  <span className="flex items-center">
+                    <Icon
+                      className="nav-icon"
+                      icon="heroicons-outline:cog"
+                    />
+                    <span>AI / OpenAI</span>
+                  </span>
+                </NavLink>
+              </li>
+              <li>
+                <NavLink
+                  to={ROUTES.AI_USAGE}
+                  className={({ isActive }) =>
+                    `navItem ${isActive ? "active" : ""}`
+                  }
+                  onClick={onClose}
+                >
+                  <span className="flex items-center">
+                    <Icon
+                      className="nav-icon"
+                      icon="heroicons-outline:chart-bar"
+                    />
+                    <span>Zyra usage</span>
+                  </span>
+                </NavLink>
+              </li>
+              <li>
+                <NavLink
+                  to={ROUTES.AI_AUDIT_LOGS}
+                  className={({ isActive }) =>
+                    `navItem ${isActive ? "active" : ""}`
+                  }
+                  onClick={onClose}
+                >
+                  <span className="flex items-center">
+                    <Icon
+                      className="nav-icon"
+                      icon="heroicons-outline:clipboard-document-list"
+                    />
+                    <span>Zyra audit</span>
+                  </span>
+                </NavLink>
+              </li>
             </>
           )}
         </ul>

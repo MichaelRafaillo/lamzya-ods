@@ -2,16 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '@iconify/react'
 import Breadcrumb from '../../components/layout/Breadcrumb'
+import BulkActionBar from '../../components/ui/BulkActionBar'
 import TableActionsDropdown from '../../components/ui/TableActionsDropdown'
+import ThemeCheckbox from '../../components/ui/ThemeCheckbox'
 import Spinner, { LoadingBlock } from '../../components/ui/Spinner'
 import TableEmptyState from '../../components/ui/TableEmptyState'
 import FilterChips from '../../components/ui/FilterChips'
 import UserAvatar from '../../components/ui/UserAvatar'
 import Alert from '../../components/ui/Alert'
 import useQueryFilters from '../../hooks/useQueryFilters'
+import useRowSelection from '../../hooks/useRowSelection'
 import userService from '../../services/userService'
 import { ROUTES } from '../../constants/routes'
-import { canCreateUsers, USER_ROLES } from '../../constants/roles'
+import { canCreateUsers, canManageUsers, USER_ROLES } from '../../constants/roles'
 import { useAuth } from '../../contexts/AuthContext'
 import { useConfirm } from '../../contexts/ConfirmContext'
 import { useToast } from '../../contexts/ToastContext'
@@ -34,8 +37,11 @@ export default function UsersIndexPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [filterOpen, setFilterOpen] = useState(false)
+  const [bulkBusy, setBulkBusy] = useState(false)
   const filterRef = useRef(null)
   const requestIdRef = useRef(0)
+  const manager = canManageUsers(user)
+  const canBulkDelete = canCreateUsers(user)
 
   const role = VALID_ROLES.has(filters.role) ? filters.role : ''
   const isActive =
@@ -94,6 +100,19 @@ export default function UsersIndexPage() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
+  const {
+    selectedCount,
+    allPageSelected,
+    somePageSelected,
+    toggleOne,
+    toggleAll,
+    clearSelection,
+    isSelected,
+    selectedList,
+  } = useRowSelection(users, {
+    resetKey: `${listFilters.search}|${listFilters.role}|${listFilters.is_active}|${listFilters.page}`,
+  })
+
   const handleDelete = async (item) => {
     try {
       await confirm({
@@ -105,6 +124,7 @@ export default function UsersIndexPage() {
         onConfirm: async () => {
           const response = await userService.remove(item.id)
           await loadUsers(listFilters)
+          clearSelection()
           toast.fromResponse(response, { fallback: 'User deleted successfully.' })
         },
       })
@@ -112,6 +132,39 @@ export default function UsersIndexPage() {
       toast.fromError(err, 'Failed to delete user.')
     }
   }
+
+  const handleBulkDelete = async () => {
+    const ids = selectedList.filter((id) => id !== user?.id)
+    const count = ids.length
+    if (!count) return
+    try {
+      await confirm({
+        title: 'Delete users',
+        message: `Delete ${count} selected user${count === 1 ? '' : 's'}? This cannot be undone.`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        variant: 'danger',
+        onConfirm: async () => {
+          setBulkBusy(true)
+          try {
+            for (const id of ids) {
+              await userService.remove(id)
+            }
+            clearSelection()
+            await loadUsers(listFilters)
+            toast.success(`Deleted ${count} user${count === 1 ? '' : 's'}.`)
+          } finally {
+            setBulkBusy(false)
+          }
+        },
+      })
+    } catch (err) {
+      setBulkBusy(false)
+      toast.fromError(err, 'Failed to delete users.')
+    }
+  }
+
+  const tableColSpan = manager ? 7 : 6
 
   const activeFilterCount = [listFilters.role, listFilters.is_active].filter(Boolean).length
   const hasActiveQuery = Boolean(
@@ -268,9 +321,20 @@ export default function UsersIndexPage() {
           <div className="overflow-x-auto -mx-6">
             <div className="inline-block min-w-full align-middle">
               <div className="overflow-visible">
-                <table className="min-w-full divide-y divide-slate-100 table-fixed dark:divide-slate-700">
+                <table className="admin-data-table min-w-full divide-y divide-slate-100 table-fixed dark:divide-slate-700">
                   <thead className="bg-slate-200 dark:bg-slate-700">
                     <tr>
+                      {manager ? (
+                        <th className="table-th table-check-col">
+                          <ThemeCheckbox
+                            checked={allPageSelected}
+                            indeterminate={somePageSelected && !allPageSelected}
+                            onChange={toggleAll}
+                            disabled={!hasRows || bulkBusy}
+                            aria-label="Select all users on this page"
+                          />
+                        </th>
+                      ) : null}
                       <th className="table-th">Name</th>
                       <th className="table-th">Username</th>
                       <th className="table-th">Email</th>
@@ -282,7 +346,7 @@ export default function UsersIndexPage() {
                   <tbody className="bg-white divide-y divide-slate-100 dark:bg-slate-800 dark:divide-slate-700">
                     {loading && !hasRows && (
                       <tr>
-                        <td className="table-td table-empty-cell" colSpan={6}>
+                        <td className="table-td table-empty-cell" colSpan={tableColSpan}>
                           <LoadingBlock label="Loading users..." />
                         </td>
                       </tr>
@@ -290,7 +354,7 @@ export default function UsersIndexPage() {
 
                     {!hasRows && !loading && (
                       <tr>
-                        <td className="table-td table-empty-cell" colSpan={6}>
+                        <td className="table-td table-empty-cell" colSpan={tableColSpan}>
                           {hasActiveQuery ? (
                             <TableEmptyState
                               title="No Users With The Applied Filters"
@@ -312,13 +376,30 @@ export default function UsersIndexPage() {
                     )}
 
                     {hasRows &&
-                      users.map((item) => (
-                        <tr key={item.id} className="even:bg-slate-50 dark:even:bg-slate-700">
+                      users.map((item) => {
+                        const checked = isSelected(item.id)
+                        return (
+                          <tr
+                            key={item.id}
+                            className={`even:bg-slate-50 dark:even:bg-slate-700 ${checked ? 'is-selected' : ''}`}
+                          >
+                            {manager ? (
+                              <td className="table-td table-check-col">
+                                <ThemeCheckbox
+                                  checked={checked}
+                                  onChange={() => toggleOne(item.id)}
+                                  disabled={bulkBusy}
+                                  aria-label={`Select ${item.name}`}
+                                />
+                              </td>
+                            ) : null}
                           <td className="table-td">
-                            <span className="user-name-cell">
-                              <UserAvatar src={item.avatar_url} name={item.name} size="sm" />
-                              <span className="user-name-cell-text">{item.name}</span>
-                            </span>
+                            <Link to={ROUTES.USER_SHOW(item.id)} className="table-row-link">
+                              <span className="user-name-cell">
+                                <UserAvatar src={item.avatar_url} name={item.name} size="sm" />
+                                <span className="user-name-cell-text">{item.name}</span>
+                              </span>
+                            </Link>
                           </td>
                           <td className="table-td">{item.username}</td>
                           <td className="table-td">{item.email}</td>
@@ -363,8 +444,9 @@ export default function UsersIndexPage() {
                               ]}
                             />
                           </td>
-                        </tr>
-                      ))}
+                          </tr>
+                        )
+                      })}
                   </tbody>
                 </table>
               </div>
@@ -400,6 +482,25 @@ export default function UsersIndexPage() {
           )}
         </div>
       </div>
+
+      {canBulkDelete ? (
+        <BulkActionBar
+          count={selectedCount}
+          label={selectedCount === 1 ? 'user selected' : 'users selected'}
+          disabled={bulkBusy}
+          onClear={clearSelection}
+        >
+          <button
+            type="button"
+            className="btn btn-outline-danger btn-sm btn-with-icon"
+            disabled={bulkBusy}
+            onClick={handleBulkDelete}
+          >
+            <Icon icon="fluent:delete-28-regular" className="text-base" />
+            Delete
+          </button>
+        </BulkActionBar>
+      ) : null}
     </>
   )
 }

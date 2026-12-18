@@ -46,7 +46,7 @@ export function emptyProductForm() {
   return {
     name: '',
     description: '',
-    category_id: '',
+    collection_ids: [],
     status: 'draft',
     options: [],
     variants: [emptyVariant({ is_default: true })],
@@ -87,7 +87,7 @@ export function expectedVariantCount(form) {
 }
 
 /**
- * Keep variants in sync with options (Shopify-style): cartesian product only.
+ * Keep variants in sync with options: cartesian product only.
  */
 export function applyOptionsToVariants(form) {
   const configuredOptions = getConfiguredOptions(form.options)
@@ -126,7 +126,7 @@ export function getDefaultVariant(form) {
 }
 
 /**
- * Shopify-style title: option values in option order, joined with " / " (e.g. "Red / M").
+ * Variant title: option values in option order, joined with " / " (e.g. "Red / M").
  */
 export function generateVariantTitle(configuredOptions, variant, productName = '') {
   const selectedKeys = new Set([
@@ -156,7 +156,7 @@ export function generateVariantTitle(configuredOptions, variant, productName = '
   return fallback || 'Default'
 }
 
-/** Stable key for matching variants by option combination (Shopify-style). */
+/** Stable key for matching variants by option combination. */
 export function variantOptionSignature(variant) {
   const idParts = (variant.option_value_ids || [])
     .filter((id) => id != null && id !== '')
@@ -191,7 +191,7 @@ function cartesianOptionCombos(configuredOptions) {
 }
 
 /**
- * Build one variant row per option combination (like Shopify after defining options).
+ * Build one variant row per option combination after defining options.
  */
 export function generateVariantsFromOptions(form) {
   const configuredOptions = getConfiguredOptions(form.options)
@@ -312,7 +312,9 @@ export function productFromApi(data) {
   return applyOptionsToVariants({
     name: data.name || '',
     description: data.description || '',
-    category_id: String(data.category_id || ''),
+    collection_ids: Array.isArray(data.collection_ids)
+      ? data.collection_ids.map((id) => Number(id))
+      : [],
     status: data.status || 'draft',
     options,
     variants,
@@ -378,7 +380,7 @@ export function buildProductPayload(form) {
   }
 
   return {
-    category_id: Number(synced.category_id),
+    collection_ids: (synced.collection_ids || []).map((id) => Number(id)),
     name: productName,
     description: synced.description || null,
     status: synced.status,
@@ -397,10 +399,6 @@ export function validateProductForm(form) {
 
   if (!productName) {
     errors.name = 'Product name is required.'
-  }
-
-  if (!synced.category_id) {
-    errors.category_id = 'Category is required.'
   }
 
   const matrixMode = usesVariantMatrix(synced)

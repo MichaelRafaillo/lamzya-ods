@@ -13,6 +13,8 @@ export const canManageUsers = (user) =>
 
 export const canCreateUsers = (user) => user?.role === 'administrator'
 
+export const canManageAiSettings = (user) => user?.role === 'administrator'
+
 export const canManageCatalog = (user) =>
   ['administrator', 'moderator', 'editor'].includes(user?.role)
 
@@ -78,11 +80,6 @@ export const EMAIL_MARKETING_STATES = [
   { value: 'redacted', label: 'Redacted' },
 ]
 
-export const SHOPIFY_LINK_FILTERS = [
-  { value: 'true', label: 'Linked to Shopify' },
-  { value: 'false', label: 'Not linked' },
-]
-
 export const ORDER_STATUSES = [
   { value: 'new', label: 'New' },
   { value: 'on_hold', label: 'On Hold' },
@@ -101,7 +98,7 @@ export const ORDER_SHIPMENT_METHODS = [
 ]
 
 export const ORDER_PAYMENT_METHODS = [
-  { value: 'shopify_prepaid', label: 'Shopify prepaid' },
+  { value: 'prepaid', label: 'Prepaid' },
   { value: 'bosta_cod', label: 'Bosta COD' },
   { value: 'cash', label: 'Cash' },
   { value: 'visa', label: 'Visa' },
@@ -126,14 +123,57 @@ export const DISCOUNT_TYPES = [
   { value: 'fixed_amount', label: 'Fixed amount' },
 ]
 
+export const DISCOUNT_METHODS = [
+  { value: 'code', label: 'Discount code' },
+  { value: 'automatic', label: 'Automatic discount' },
+]
+
+export const DISCOUNT_CLASSES = [
+  {
+    value: 'product',
+    label: 'Amount off products',
+    description: 'Discount specific products or collections of products.',
+    icon: 'heroicons-outline:tag',
+  },
+  {
+    value: 'bxgy',
+    label: 'Buy X get Y',
+    description: 'Discount specific products or collections of products.',
+    icon: 'heroicons-outline:gift',
+  },
+  {
+    value: 'order',
+    label: 'Amount off order',
+    description: 'Discount the total order amount.',
+    icon: 'heroicons-outline:shopping-bag',
+  },
+  {
+    value: 'shipping',
+    label: 'Free shipping',
+    description: 'Offer free shipping on an order.',
+    icon: 'heroicons-outline:truck',
+  },
+]
+
+export const DISCOUNT_APPLIES_TO = [
+  { value: 'all', label: 'All products' },
+  { value: 'specific_collections', label: 'Specific collections' },
+  { value: 'specific_products', label: 'Specific products' },
+]
+
+export const DISCOUNT_CUSTOMER_ELIGIBILITY = [
+  { value: 'all', label: 'All customers' },
+  { value: 'specific_segments', label: 'Specific segments' },
+]
+
 export const ACTIVE_FILTER_OPTIONS = [
   { value: 'true', label: 'Active' },
   { value: 'false', label: 'Inactive' },
 ]
 
-/** Shopify prepaid is always available (e.g. prepaid Shopify + Bosta delivery). */
+/** Prepaid is always available (e.g. prepaid order + Bosta delivery). */
 export function paymentMethodsForShipment(shipmentMethod) {
-  const methods = [ORDER_PAYMENT_METHODS.find((m) => m.value === 'shopify_prepaid')]
+  const methods = [ORDER_PAYMENT_METHODS.find((m) => m.value === 'prepaid')]
   if (shipmentMethod === 'bosta') {
     methods.push(ORDER_PAYMENT_METHODS.find((m) => m.value === 'bosta_cod'))
   }

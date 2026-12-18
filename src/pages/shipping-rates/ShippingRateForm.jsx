@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import FormField, { fieldControlClass } from '../../components/ui/FormField'
+import ThemeCheckbox from '../../components/ui/ThemeCheckbox'
 import { ORDER_SHIPMENT_METHODS } from '../../constants/roles'
 import { ROUTES } from '../../constants/routes'
 
@@ -262,16 +263,15 @@ export default function ShippingRateForm({
         </FormField>
 
         <FormField id="is_active" label="Availability">
-          <label className="flex items-center gap-2 cursor-pointer pt-2">
-            <input
+          <div className="pt-2">
+            <ThemeCheckbox
               id="is_active"
-              type="checkbox"
               name="is_active"
               checked={form.is_active}
               onChange={handleChange}
+              label="Active at checkout"
             />
-            <span className="text-sm text-slate-700 dark:text-slate-200">Active at checkout</span>
-          </label>
+          </div>
         </FormField>
       </div>
 

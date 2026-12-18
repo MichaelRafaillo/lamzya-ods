@@ -27,8 +27,8 @@ function startOfLocalDay(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate())
 }
 
-/** 12-hour time like Shopify: `11:54 am`, `2:03 am` (no leading zero). */
-function formatShopifyTime(date) {
+/** 12-hour time: `11:54 am`, `2:03 am` (no leading zero). */
+function formatFriendlyTime(date) {
   const hours = date.getHours()
   const minutes = String(date.getMinutes()).padStart(2, '0')
   const hour12 = hours % 12 || 12
@@ -37,7 +37,7 @@ function formatShopifyTime(date) {
 }
 
 /**
- * Shopify Admin order date style:
+ * Friendly order date style:
  * - Today at 11:54 am
  * - Yesterday at 10:47 pm
  * - Friday at 6:02 pm  (within last 6 days)
@@ -46,7 +46,13 @@ function formatShopifyTime(date) {
  *
  * Pass `{ includeTime: false }` for date-only labels (index tables).
  */
-export function formatShopifyOrderDate(value, options = {}) {
+/** Prefer merchant order date; fall back to created_at. */
+export function resolveOrderDate(order) {
+  if (!order) return null
+  return order.ordered_at || order.created_at || null
+}
+
+export function formatFriendlyOrderDate(value, options = {}) {
   if (!value) return '—'
 
   const includeTime = options.includeTime !== false
@@ -73,7 +79,7 @@ export function formatShopifyOrderDate(value, options = {}) {
   }
 
   if (!includeTime) return label
-  return `${label} at ${formatShopifyTime(date)}`
+  return `${label} at ${formatFriendlyTime(date)}`
 }
 
 export function formatOrderDate(value) {
@@ -104,15 +110,15 @@ export function formatOrderDateTime(value) {
   }
 }
 
-/** Primary UI label: Shopify order #, or Order {id} for drafts. */
+/** Primary UI label: display name, name, #number, or Order {id}. */
 export function orderDisplayName(order) {
   if (!order) return '—'
-  const shopify = order.shopify_order_number
-  if (shopify != null && String(shopify).trim() !== '') {
-    const number = String(shopify).replace(/^#+/, '')
+  if (order.display_name) return order.display_name
+  if (order.name) return order.name
+  if (order.number != null && String(order.number).trim() !== '') {
+    const number = String(order.number).replace(/^#+/, '')
     return `#${number}`
   }
-  if (order.display_name) return order.display_name
   return order.id != null ? `Order ${order.id}` : '—'
 }
 

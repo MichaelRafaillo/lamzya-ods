@@ -56,6 +56,7 @@ export default function OrderActivityTimeline({
   canComment = false,
   submitting = false,
   onSubmitComment,
+  placeholder = 'Write a comment for this order…',
 }) {
   const [description, setDescription] = useState('')
 
@@ -96,7 +97,7 @@ export default function OrderActivityTimeline({
             rows={3}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            placeholder="Write a comment for this order…"
+            placeholder={placeholder}
             disabled={submitting}
           />
           <div className="flex justify-end mt-3">

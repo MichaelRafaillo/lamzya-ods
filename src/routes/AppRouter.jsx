@@ -9,21 +9,30 @@ import DriverLayout from '../layouts/DriverLayout'
 import LoginPage from '../pages/auth/LoginPage'
 import DriverRunPage from '../pages/driver/DriverRunPage'
 import DashboardPage from '../pages/dashboard/DashboardPage'
+import AnalyticsPage from '../pages/analytics/AnalyticsPage'
+import ReportsIndexPage from '../pages/analytics/ReportsIndexPage'
+import ReportDetailPage from '../pages/analytics/ReportDetailPage'
 import UsersIndexPage from '../pages/users/UsersIndexPage'
 import UsersShowPage from '../pages/users/UsersShowPage'
 import UsersEditPage from '../pages/users/UsersEditPage'
 import UsersCreatePage from '../pages/users/UsersCreatePage'
-import CategoriesIndexPage from '../pages/categories/CategoriesIndexPage'
-import CategoriesCreatePage from '../pages/categories/CategoriesCreatePage'
-import CategoriesEditPage from '../pages/categories/CategoriesEditPage'
+import CollectionsIndexPage from '../pages/collections/CollectionsIndexPage'
+import CollectionsCreatePage from '../pages/collections/CollectionsCreatePage'
+import CollectionsEditPage from '../pages/collections/CollectionsEditPage'
 import CustomersIndexPage from '../pages/customers/CustomersIndexPage'
 import CustomersCreatePage from '../pages/customers/CustomersCreatePage'
 import CustomersEditPage from '../pages/customers/CustomersEditPage'
 import CustomersShowPage from '../pages/customers/CustomersShowPage'
+import SegmentsIndexPage from '../pages/segments/SegmentsIndexPage'
+import SegmentsCreatePage from '../pages/segments/SegmentsCreatePage'
+import SegmentsEditPage from '../pages/segments/SegmentsEditPage'
+import SegmentsShowPage from '../pages/segments/SegmentsShowPage'
 import OrdersIndexPage from '../pages/orders/OrdersIndexPage'
 import OrdersCreatePage from '../pages/orders/OrdersCreatePage'
 import OrdersDailyAssignmentsPage from '../pages/orders/OrdersDailyAssignmentsPage'
 import OrdersShowPage from '../pages/orders/OrdersShowPage'
+import AbandonedCheckoutsIndexPage from '../pages/abandoned-checkouts/AbandonedCheckoutsIndexPage'
+import AbandonedCheckoutsShowPage from '../pages/abandoned-checkouts/AbandonedCheckoutsShowPage'
 import InventoriesIndexPage from '../pages/inventories/InventoriesIndexPage'
 import InventoriesCreatePage from '../pages/inventories/InventoriesCreatePage'
 import InventoriesEditPage from '../pages/inventories/InventoriesEditPage'
@@ -46,6 +55,14 @@ import ShippingRatesEditPage from '../pages/shipping-rates/ShippingRatesEditPage
 import DiscountsIndexPage from '../pages/discounts/DiscountsIndexPage'
 import DiscountsCreatePage from '../pages/discounts/DiscountsCreatePage'
 import DiscountsEditPage from '../pages/discounts/DiscountsEditPage'
+import CmsPagesIndexPage from '../pages/cms/CmsPagesIndexPage'
+import CmsPagesCreatePage from '../pages/cms/CmsPagesCreatePage'
+import CmsPagesEditPage from '../pages/cms/CmsPagesEditPage'
+import CmsPagesCustomizePage from '../pages/cms/CmsPagesCustomizePage'
+import AiSettingsPage from '../pages/settings/AiSettingsPage'
+import AiUsagePage from '../pages/settings/AiUsagePage'
+import AiAuditLogsPage from '../pages/settings/AiAuditLogsPage'
+import AssistantPage from '../pages/assistant/AssistantPage'
 import { ROUTES } from '../constants/routes'
 
 export default function AppRouter() {
@@ -65,21 +82,32 @@ export default function AppRouter() {
                 </Route>
 
                 <Route element={<StaffRoute />}>
+                  {/* Full-screen theme editor (no admin chrome) */}
+                  <Route path="/cms-pages/:id/customize" element={<CmsPagesCustomizePage />} />
+
                   <Route element={<AppLayout />}>
                     <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
+                    <Route path={ROUTES.ANALYTICS} element={<AnalyticsPage />} />
+                    <Route path={ROUTES.ANALYTICS_REPORTS} element={<ReportsIndexPage />} />
+                    <Route path="/analytics/reports/:reportKey" element={<ReportDetailPage />} />
                     <Route path={ROUTES.USERS} element={<UsersIndexPage />} />
                     <Route path={ROUTES.USER_CREATE} element={<UsersCreatePage />} />
                     <Route path="/users/:id" element={<UsersShowPage />} />
                     <Route path="/users/:id/edit" element={<UsersEditPage />} />
 
-                    <Route path={ROUTES.CATEGORIES} element={<CategoriesIndexPage />} />
-                    <Route path={ROUTES.CATEGORY_CREATE} element={<CategoriesCreatePage />} />
-                    <Route path="/categories/:id/edit" element={<CategoriesEditPage />} />
+                    <Route path={ROUTES.COLLECTIONS} element={<CollectionsIndexPage />} />
+                    <Route path={ROUTES.COLLECTION_CREATE} element={<CollectionsCreatePage />} />
+                    <Route path="/collections/:id/edit" element={<CollectionsEditPage />} />
 
                     <Route path={ROUTES.CUSTOMERS} element={<CustomersIndexPage />} />
                     <Route path={ROUTES.CUSTOMER_CREATE} element={<CustomersCreatePage />} />
                     <Route path="/customers/:id" element={<CustomersShowPage />} />
                     <Route path="/customers/:id/edit" element={<CustomersEditPage />} />
+
+                    <Route path={ROUTES.SEGMENTS} element={<SegmentsIndexPage />} />
+                    <Route path={ROUTES.SEGMENT_CREATE} element={<SegmentsCreatePage />} />
+                    <Route path="/segments/:id" element={<SegmentsShowPage />} />
+                    <Route path="/segments/:id/edit" element={<SegmentsEditPage />} />
 
                     <Route path={ROUTES.ORDERS} element={<OrdersIndexPage />} />
                     <Route path={ROUTES.ORDER_CREATE} element={<OrdersCreatePage />} />
@@ -88,6 +116,14 @@ export default function AppRouter() {
                       element={<OrdersDailyAssignmentsPage />}
                     />
                     <Route path="/orders/:id" element={<OrdersShowPage />} />
+                    <Route
+                      path={ROUTES.ABANDONED_CHECKOUTS}
+                      element={<AbandonedCheckoutsIndexPage />}
+                    />
+                    <Route
+                      path="/abandoned-checkouts/:id"
+                      element={<AbandonedCheckoutsShowPage />}
+                    />
 
                     <Route path={ROUTES.INVENTORIES} element={<InventoriesIndexPage />} />
                     <Route path={ROUTES.INVENTORY_CREATE} element={<InventoriesCreatePage />} />
@@ -128,6 +164,15 @@ export default function AppRouter() {
                     <Route path={ROUTES.DISCOUNTS} element={<DiscountsIndexPage />} />
                     <Route path={ROUTES.DISCOUNT_CREATE} element={<DiscountsCreatePage />} />
                     <Route path="/discounts/:id/edit" element={<DiscountsEditPage />} />
+
+                    <Route path={ROUTES.CMS_PAGES} element={<CmsPagesIndexPage />} />
+                    <Route path={ROUTES.CMS_PAGE_CREATE} element={<CmsPagesCreatePage />} />
+                    <Route path="/cms-pages/:id/edit" element={<CmsPagesEditPage />} />
+
+                    <Route path={ROUTES.ASSISTANT} element={<AssistantPage />} />
+                    <Route path={ROUTES.AI_SETTINGS} element={<AiSettingsPage />} />
+                    <Route path={ROUTES.AI_USAGE} element={<AiUsagePage />} />
+                    <Route path={ROUTES.AI_AUDIT_LOGS} element={<AiAuditLogsPage />} />
                   </Route>
                 </Route>
               </Route>

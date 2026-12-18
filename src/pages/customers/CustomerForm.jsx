@@ -1,5 +1,6 @@
 import { Icon } from '@iconify/react'
 import FormField, { fieldControlClass } from '../../components/ui/FormField'
+import ThemeCheckbox from '../../components/ui/ThemeCheckbox'
 import { EMAIL_MARKETING_STATES } from '../../constants/roles'
 
 export function emptyAddress(isDefault = false) {
@@ -50,7 +51,6 @@ export function customerToForm(customer) {
     phone: customer?.phone || '',
     image_url: customer?.image_url || '',
     tags: Array.isArray(customer?.tags) ? customer.tags.join(', ') : '',
-    shopify_gid: customer?.shopify_gid || '',
     addresses,
   }
 }
@@ -69,7 +69,6 @@ export function formToPayload(form) {
     phone: form.phone || null,
     image_url: form.image_url || null,
     tags,
-    shopify_gid: form.shopify_gid || null,
     addresses: (form.addresses || []).map((address) => ({
       ...(address.id ? { id: address.id } : {}),
       first_name: address.first_name || null,
@@ -236,20 +235,6 @@ export default function CustomerForm({
           />
         </FormField>
 
-        <FormField
-          id="shopify_gid"
-          label="Shopify GID"
-          error={fieldErrors.shopify_gid}
-        >
-          <input
-            id="shopify_gid"
-            name="shopify_gid"
-            placeholder="gid://shopify/Customer/…"
-            className={fieldControlClass(fieldErrors.shopify_gid)}
-            value={form.shopify_gid}
-            onChange={handleChange}
-          />
-        </FormField>
       </div>
 
       <div className="border-t border-slate-100 dark:border-slate-700 pt-5">
@@ -257,7 +242,7 @@ export default function CustomerForm({
           <div>
             <h5 className="text-base font-medium text-slate-900 dark:text-white">Addresses</h5>
             <p className="text-sm text-slate-500 mb-0">
-              Shopify-compatible mailing addresses for this customer.
+              Mailing addresses for this customer.
             </p>
           </div>
           <button
@@ -281,15 +266,12 @@ export default function CustomerForm({
               className="rounded border border-slate-200 dark:border-slate-700 p-4 space-y-4"
             >
               <div className="flex items-center justify-between gap-3">
-                <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
-                  <input
-                    type="checkbox"
-                    name="is_default"
-                    checked={Boolean(address.is_default)}
-                    onChange={(event) => handleAddressChange(index, event)}
-                  />
-                  Default address
-                </label>
+                <ThemeCheckbox
+                  name="is_default"
+                  checked={Boolean(address.is_default)}
+                  onChange={(event) => handleAddressChange(index, event)}
+                  label="Default address"
+                />
                 <button
                   type="button"
                   className="btn btn-outline-danger btn-sm"

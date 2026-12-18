@@ -1,22 +1,35 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Icon } from '@iconify/react'
 import Breadcrumb from '../../components/layout/Breadcrumb'
 import Alert from '../../components/ui/Alert'
 import { LoadingBlock } from '../../components/ui/Spinner'
 import discountService from '../../services/discountService'
 import { ROUTES } from '../../constants/routes'
+import { canManageCatalog } from '../../constants/roles'
+import { useAuth } from '../../contexts/AuthContext'
 import { useToast } from '../../contexts/ToastContext'
 import { getFieldErrors, getFormErrorMessage } from '../../utils/userFormValidation'
 import DiscountForm, { discountToForm } from './DiscountForm'
+
+function statusBadgeClass(status) {
+  if (status === 'active') return 'bg-success-500 text-white'
+  if (status === 'expired') return 'bg-slate-400 text-white'
+  if (status === 'scheduled') return 'bg-warning-500 text-white'
+  return 'bg-danger-500 text-white'
+}
 
 export default function DiscountsEditPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const toast = useToast()
+  const { user } = useAuth()
+  const manager = canManageCatalog(user)
   const [discount, setDiscount] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [toggling, setToggling] = useState(false)
   const [serverErrors, setServerErrors] = useState({})
 
   useEffect(() => {
@@ -65,47 +78,93 @@ export default function DiscountsEditPage() {
     }
   }
 
+  const handleToggleActive = async () => {
+    if (!discount || toggling) return
+
+    const nextActive = !discount.is_active
+    setToggling(true)
+
+    try {
+      const response = await discountService.update(id, { is_active: nextActive })
+      const updated = response?.data ?? (await discountService.show(id))
+      setDiscount(updated)
+      toast.fromResponse(response, {
+        fallback: nextActive ? 'Discount activated.' : 'Discount deactivated.',
+      })
+    } catch (err) {
+      toast.fromError(err, nextActive ? 'Failed to activate discount.' : 'Failed to deactivate discount.')
+    } finally {
+      setToggling(false)
+    }
+  }
+
   if (loading) {
     return <LoadingBlock label="Loading discount..." />
   }
 
   return (
     <>
-      <Breadcrumb
-        items={[
-          { label: 'Discounts', to: ROUTES.DISCOUNTS },
-          { label: 'Edit Discount' },
-        ]}
-      />
-
-      <div className="card">
-        <header className="card-header">
-          <h4 className="card-title">Update Discount</h4>
-        </header>
-        <div className="card-body p-6">
-          {loadError ? (
-            <Alert variant="danger" className="mb-4">
-              {loadError}
-            </Alert>
-          ) : discount ? (
-            <>
-              <p className="text-sm text-slate-500 mb-5">
-                Used {discount.used_count} time{discount.used_count === 1 ? '' : 's'}
-                {discount.usage_limit ? ` of ${discount.usage_limit}` : ''}.
-              </p>
-              <DiscountForm
-                key={discount.id}
-                initialValues={discountToForm(discount)}
-                submitLabel="Save Changes"
-                submittingLabel="Saving..."
-                submitting={submitting}
-                serverErrors={serverErrors}
-                onSubmit={handleSubmit}
-              />
-            </>
-          ) : null}
+      <div className="users-page-toolbar">
+        <div>
+          <Link to={ROUTES.DISCOUNTS} className="inline-flex items-center gap-1 text-sm text-slate-500 mb-2">
+            <Icon icon="heroicons-outline:arrow-left" />
+            Discounts
+          </Link>
+          <Breadcrumb
+            items={[
+              { label: 'Discounts', to: ROUTES.DISCOUNTS },
+              { label: discount?.title || discount?.code || 'Edit' },
+            ]}
+            className="users-page-breadcrumb"
+          />
+          <div className="flex flex-wrap items-center gap-2 mt-1">
+            <h1 className="text-xl font-semibold text-slate-900 dark:text-white mb-0">
+              {discount?.title || discount?.code || 'Edit discount'}
+            </h1>
+            {discount?.status ? (
+              <span className={`badge ${statusBadgeClass(discount.status)}`}>
+                {discount.status}
+              </span>
+            ) : null}
+          </div>
         </div>
+
+        {manager && discount ? (
+          <div className="users-page-toolbar-actions">
+            <button
+              type="button"
+              className="btn btn-outline-dark btn-sm"
+              disabled={toggling || submitting}
+              onClick={handleToggleActive}
+            >
+              {toggling
+                ? discount.is_active
+                  ? 'Deactivating...'
+                  : 'Activating...'
+                : discount.is_active
+                  ? 'Deactivate'
+                  : 'Activate'}
+            </button>
+          </div>
+        ) : null}
       </div>
+
+      {loadError ? (
+        <Alert variant="danger" className="mb-4">
+          {loadError}
+        </Alert>
+      ) : discount ? (
+        <DiscountForm
+          key={`${discount.id}-${discount.is_active ? '1' : '0'}-${discount.updated_at || ''}`}
+          initialValues={discountToForm(discount)}
+          submitLabel="Save changes"
+          submittingLabel="Saving..."
+          submitting={submitting || toggling}
+          serverErrors={serverErrors}
+          usedCount={discount.used_count || 0}
+          onSubmit={handleSubmit}
+        />
+      ) : null}
     </>
   )
 }

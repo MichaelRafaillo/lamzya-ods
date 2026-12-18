@@ -155,7 +155,7 @@ export default function ProductsShowPage() {
               <div className="user-show-meta">
                 <div className="user-show-name">{product.name}</div>
                 <div className="user-show-role flex flex-wrap items-center gap-2">
-                  <span>{product.category_name || 'Uncategorized'}</span>
+                  <span>{product.collection_name || 'Uncollected'}</span>
                   <span aria-hidden="true">·</span>
                   <span
                     className={`badge ${
@@ -397,9 +397,9 @@ export default function ProductsShowPage() {
               <CardSectionHeader title="Organization" />
               <div className="card-body p-6 pt-2">
                 <div className="product-show-metric">
-                  <span className="product-show-metric-label">Category</span>
+                  <span className="product-show-metric-label">Collections</span>
                   <span className="product-show-metric-value">
-                    {product.category_name || '—'}
+                    {product.collection_name || '—'}
                   </span>
                 </div>
                 <div className="product-show-metric">

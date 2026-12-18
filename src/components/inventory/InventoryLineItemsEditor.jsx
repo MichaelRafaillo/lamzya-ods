@@ -193,7 +193,7 @@ export default function InventoryLineItemsEditor({
                           {product.name}
                         </span>
                         <span className="text-xs text-slate-500 dark:text-slate-400">
-                          {product.category_name || 'Uncategorized'}
+                          {product.collection_name || 'Uncollected'}
                           {product.default_variant?.sku
                             ? ` · SKU ${product.default_variant.sku}`
                             : ''}

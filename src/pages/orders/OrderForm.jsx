@@ -55,9 +55,7 @@ export function orderToForm(order) {
         : order?.bosta_cod_collected === false
           ? 'false'
           : '',
-    shopify_gid: order?.shopify_gid || '',
-    shopify_order_number: order?.shopify_order_number || '',
-    shopify_ordered_at: toDatetimeLocalValue(order?.shopify_ordered_at),
+    ordered_at: toDatetimeLocalValue(order?.ordered_at),
     note: order?.note || '',
     tags: Array.isArray(order?.tags) ? order.tags.join(', ') : '',
     feedback_status: order?.feedback_status || '',
@@ -113,7 +111,7 @@ export function formToPayload(form, { includeFeedback = false } = {}) {
     bosta_tracking_number: form.bosta_tracking_number || null,
     payment_method: form.payment_method || null,
     is_paid:
-      form.payment_method === 'shopify_prepaid'
+      form.payment_method === 'prepaid'
         ? true
         : form.payment_method === 'bosta_cod'
           ? form.bosta_cod_collected === 'true'
@@ -126,9 +124,7 @@ export function formToPayload(form, { includeFeedback = false } = {}) {
             ? false
             : null
         : null,
-    shopify_gid: form.shopify_gid || null,
-    shopify_order_number: form.shopify_order_number || null,
-    shopify_ordered_at: form.shopify_ordered_at || null,
+    ordered_at: form.ordered_at || null,
     note: form.note || null,
     tags,
     shipping_address: {
@@ -385,15 +381,15 @@ export default function OrderForm({
             {paymentOptions.map((item) => (
               <option key={item.value} value={item.value}>
                 {item.label}
-                {item.value === 'shopify_prepaid' && form.shipment_method === 'bosta'
+                {item.value === 'prepaid' && form.shipment_method === 'bosta'
                   ? ' (ok with Bosta delivery)'
                   : ''}
               </option>
             ))}
           </select>
-          {form.payment_method === 'shopify_prepaid' ? (
+          {form.payment_method === 'prepaid' ? (
             <p className="text-xs text-success-600 dark:text-success-400 mt-1 mb-0">
-              Shopify prepaid automatically marks this order as paid.
+              Prepaid automatically marks this order as paid.
             </p>
           ) : null}
         </FormField>
@@ -449,43 +445,13 @@ export default function OrderForm({
           </>
         )}
 
-        <FormField id="shopify_gid" label="Shopify GID" error={fieldErrors.shopify_gid}>
+        <FormField id="ordered_at" label="Order date" error={fieldErrors.ordered_at}>
           <input
-            id="shopify_gid"
-            name="shopify_gid"
-            className={fieldControlClass(fieldErrors.shopify_gid)}
-            value={form.shopify_gid}
-            onChange={handleChange}
-          />
-        </FormField>
-
-        <FormField
-          id="shopify_order_number"
-          label="Shopify order #"
-          error={fieldErrors.shopify_order_number}
-          hint="Primary order identifier (shown as #1001)"
-        >
-          <input
-            id="shopify_order_number"
-            name="shopify_order_number"
-            className={fieldControlClass(fieldErrors.shopify_order_number)}
-            value={form.shopify_order_number}
-            onChange={handleChange}
-            placeholder="1001"
-          />
-        </FormField>
-
-        <FormField
-          id="shopify_ordered_at"
-          label="Order date"
-          error={fieldErrors.shopify_ordered_at}
-        >
-          <input
-            id="shopify_ordered_at"
+            id="ordered_at"
             type="datetime-local"
-            name="shopify_ordered_at"
-            className={fieldControlClass(fieldErrors.shopify_ordered_at)}
-            value={form.shopify_ordered_at}
+            name="ordered_at"
+            className={fieldControlClass(fieldErrors.ordered_at)}
+            value={form.ordered_at}
             onChange={handleChange}
           />
         </FormField>

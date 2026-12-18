@@ -1,4 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom'
+import PageLoader from '../components/ui/PageLoader'
 import { useAuth } from '../contexts/AuthContext'
 import { canAccessStaffApp, isDriver } from '../constants/roles'
 import { homeRouteForUser, ROUTES } from '../constants/routes'
@@ -38,11 +39,7 @@ export function HomeRedirect() {
   const { user, loading, isAuthenticated } = useAuth()
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-100 dark:bg-slate-900">
-        <div className="text-slate-600 dark:text-slate-300">Loading...</div>
-      </div>
-    )
+    return <PageLoader label="Loading admin" />
   }
 
   if (!isAuthenticated) {

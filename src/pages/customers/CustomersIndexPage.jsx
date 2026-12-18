@@ -2,27 +2,26 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '@iconify/react'
 import Breadcrumb from '../../components/layout/Breadcrumb'
+import BulkActionBar from '../../components/ui/BulkActionBar'
 import TableActionsDropdown from '../../components/ui/TableActionsDropdown'
+import ThemeCheckbox from '../../components/ui/ThemeCheckbox'
 import Spinner, { LoadingBlock } from '../../components/ui/Spinner'
 import TableEmptyState from '../../components/ui/TableEmptyState'
 import FilterChips from '../../components/ui/FilterChips'
 import Alert from '../../components/ui/Alert'
 import StatusBadge from '../../components/ui/StatusBadge'
 import useQueryFilters from '../../hooks/useQueryFilters'
+import useRowSelection from '../../hooks/useRowSelection'
 import customerService from '../../services/customerService'
+import segmentService from '../../services/segmentService'
 import { ROUTES } from '../../constants/routes'
-import {
-  canManageCustomers,
-  EMAIL_MARKETING_STATES,
-  SHOPIFY_LINK_FILTERS,
-} from '../../constants/roles'
+import { canManageCustomers, EMAIL_MARKETING_STATES } from '../../constants/roles'
 import { useAuth } from '../../contexts/AuthContext'
 import { useConfirm } from '../../contexts/ConfirmContext'
 import { useToast } from '../../contexts/ToastContext'
 
 const SEARCH_DEBOUNCE_MS = 350
 const VALID_MARKETING = new Set(EMAIL_MARKETING_STATES.map((s) => s.value))
-const VALID_LINKED = new Set(SHOPIFY_LINK_FILTERS.map((s) => s.value))
 
 export default function CustomersIndexPage() {
   const { user } = useAuth()
@@ -31,7 +30,7 @@ export default function CustomersIndexPage() {
   const { filters, searchInput, setSearchInput, setFilters, clearFilters } =
     useQueryFilters({
       debounceMs: SEARCH_DEBOUNCE_MS,
-      extraKeys: ['email_marketing_state', 'linked_to_shopify'],
+      extraKeys: ['email_marketing_state', 'segment_id'],
     })
 
   const [items, setItems] = useState([])
@@ -39,19 +38,20 @@ export default function CustomersIndexPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [filterOpen, setFilterOpen] = useState(false)
+  const [bulkBusy, setBulkBusy] = useState(false)
+  const [segmentLabel, setSegmentLabel] = useState('')
   const filterRef = useRef(null)
   const requestIdRef = useRef(0)
+  const manager = canManageCustomers(user)
 
   const emailMarketingState = VALID_MARKETING.has(filters.email_marketing_state)
     ? filters.email_marketing_state
     : ''
-  const linkedToShopify = VALID_LINKED.has(filters.linked_to_shopify)
-    ? filters.linked_to_shopify
-    : ''
+  const segmentId = /^\d+$/.test(filters.segment_id) ? filters.segment_id : ''
   const listFilters = {
     search: filters.search,
     email_marketing_state: emailMarketingState,
-    linked_to_shopify: linkedToShopify,
+    segment_id: segmentId,
     page: filters.page,
   }
 
@@ -64,7 +64,7 @@ export default function CustomersIndexPage() {
       const response = await customerService.list({
         search: nextFilters.search || undefined,
         email_marketing_state: nextFilters.email_marketing_state || undefined,
-        linked_to_shopify: nextFilters.linked_to_shopify || undefined,
+        segment_id: nextFilters.segment_id || undefined,
         page: nextFilters.page,
       })
 
@@ -83,12 +83,39 @@ export default function CustomersIndexPage() {
   useEffect(() => {
     loadItems(listFilters)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    listFilters.search,
-    listFilters.email_marketing_state,
-    listFilters.linked_to_shopify,
-    listFilters.page,
-  ])
+  }, [listFilters.search, listFilters.email_marketing_state, listFilters.segment_id, listFilters.page])
+
+  useEffect(() => {
+    if (!segmentId) {
+      setSegmentLabel('')
+      return undefined
+    }
+
+    let active = true
+    segmentService
+      .show(segmentId)
+      .then((data) => {
+        if (!active) return
+        setSegmentLabel(data.segment?.name || `Segment #${segmentId}`)
+      })
+      .catch(() => {
+        if (!active) return
+        segmentService
+          .options()
+          .then((options) => {
+            if (!active) return
+            const match = (options || []).find((item) => String(item.id) === String(segmentId))
+            setSegmentLabel(match?.name || `Segment #${segmentId}`)
+          })
+          .catch(() => {
+            if (active) setSegmentLabel(`Segment #${segmentId}`)
+          })
+      })
+
+    return () => {
+      active = false
+    }
+  }, [segmentId])
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -101,6 +128,19 @@ export default function CustomersIndexPage() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
+  const {
+    selectedCount,
+    allPageSelected,
+    somePageSelected,
+    toggleOne,
+    toggleAll,
+    clearSelection,
+    isSelected,
+    selectedList,
+  } = useRowSelection(items, {
+    resetKey: `${listFilters.search}|${listFilters.email_marketing_state}|${listFilters.segment_id}|${listFilters.page}`,
+  })
+
   const handleDelete = async (item) => {
     try {
       await confirm({
@@ -112,6 +152,7 @@ export default function CustomersIndexPage() {
         onConfirm: async () => {
           const response = await customerService.remove(item.id)
           await loadItems(listFilters)
+          clearSelection()
           toast.fromResponse(response, { fallback: 'Customer deleted successfully.' })
         },
       })
@@ -120,38 +161,62 @@ export default function CustomersIndexPage() {
     }
   }
 
-  const activeFilterCount = [
-    listFilters.email_marketing_state,
-    listFilters.linked_to_shopify,
-  ].filter(Boolean).length
+  const handleBulkDelete = async () => {
+    const count = selectedList.length
+    if (!count) return
+    try {
+      await confirm({
+        title: 'Delete customers',
+        message: `Delete ${count} selected customer${count === 1 ? '' : 's'}? This cannot be undone.`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        variant: 'danger',
+        onConfirm: async () => {
+          setBulkBusy(true)
+          try {
+            for (const id of selectedList) {
+              await customerService.remove(id)
+            }
+            clearSelection()
+            await loadItems(listFilters)
+            toast.success(`Deleted ${count} customer${count === 1 ? '' : 's'}.`)
+          } finally {
+            setBulkBusy(false)
+          }
+        },
+      })
+    } catch (err) {
+      setBulkBusy(false)
+      toast.fromError(err, 'Failed to delete customers.')
+    }
+  }
+
+  const tableColSpan = manager ? 6 : 5
+
+  const activeFilterCount = [listFilters.email_marketing_state].filter(Boolean).length
   const hasActiveQuery = Boolean(
-    listFilters.search ||
-      listFilters.email_marketing_state ||
-      listFilters.linked_to_shopify,
+    listFilters.search || listFilters.email_marketing_state || listFilters.segment_id,
   )
   const hasRows = items.length > 0
   const marketingLabel = EMAIL_MARKETING_STATES.find(
     (s) => s.value === listFilters.email_marketing_state,
   )?.label
-  const linkedLabel = SHOPIFY_LINK_FILTERS.find(
-    (s) => s.value === listFilters.linked_to_shopify,
-  )?.label
 
   const activeFilterChips = [
+    listFilters.segment_id
+      ? {
+          key: 'segment_id',
+          label: 'Segment',
+          value: segmentLabel || listFilters.segment_id,
+          onRemove: () => setFilters({ segment_id: '', page: 1 }),
+        }
+      : null,
     listFilters.email_marketing_state
       ? {
           key: 'email_marketing_state',
           label: 'Marketing',
           value: marketingLabel || listFilters.email_marketing_state,
           onRemove: () => setFilters({ email_marketing_state: '', page: 1 }),
-        }
-      : null,
-    listFilters.linked_to_shopify
-      ? {
-          key: 'linked_to_shopify',
-          label: 'Shopify',
-          value: linkedLabel || listFilters.linked_to_shopify,
-          onRemove: () => setFilters({ linked_to_shopify: '', page: 1 }),
         }
       : null,
   ].filter(Boolean)
@@ -202,31 +267,12 @@ export default function CustomersIndexPage() {
                   </select>
                 </div>
 
-                <div className="fromGroup mb-3">
-                  <label className="block capitalize form-label">Shopify link</label>
-                  <select
-                    className="form-control py-2"
-                    value={listFilters.linked_to_shopify}
-                    disabled={loading}
-                    onChange={(e) =>
-                      setFilters({ linked_to_shopify: e.target.value, page: 1 })
-                    }
-                  >
-                    <option value="">All customers</option>
-                    {SHOPIFY_LINK_FILTERS.map((item) => (
-                      <option key={item.value} value={item.value}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
                 <button
                   type="button"
                   className="btn btn-outline-dark btn-sm w-full"
                   disabled={loading}
                   onClick={() => {
-                    setFilters({ email_marketing_state: '', linked_to_shopify: '', page: 1 })
+                    setFilters({ email_marketing_state: '', page: 1 })
                     setFilterOpen(false)
                   }}
                 >
@@ -285,21 +331,31 @@ export default function CustomersIndexPage() {
           <div className="overflow-x-auto -mx-6">
             <div className="inline-block min-w-full align-middle">
               <div className="overflow-visible">
-                <table className="min-w-full divide-y divide-slate-100 table-fixed dark:divide-slate-700">
+                <table className="admin-data-table min-w-full divide-y divide-slate-100 table-fixed dark:divide-slate-700">
                   <thead className="bg-slate-200 dark:bg-slate-700">
                     <tr>
+                      {manager ? (
+                        <th className="table-th table-check-col">
+                          <ThemeCheckbox
+                            checked={allPageSelected}
+                            indeterminate={somePageSelected && !allPageSelected}
+                            onChange={toggleAll}
+                            disabled={!hasRows || bulkBusy}
+                            aria-label="Select all customers on this page"
+                          />
+                        </th>
+                      ) : null}
                       <th className="table-th">Customer</th>
                       <th className="table-th">Email</th>
                       <th className="table-th">Phone</th>
                       <th className="table-th">Marketing</th>
-                      <th className="table-th">Shopify</th>
                       <th className="table-th">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-slate-100 dark:bg-slate-800 dark:divide-slate-700">
                     {loading && !hasRows && (
                       <tr>
-                        <td className="table-td table-empty-cell" colSpan={6}>
+                        <td className="table-td table-empty-cell" colSpan={tableColSpan}>
                           <LoadingBlock label="Loading customers..." />
                         </td>
                       </tr>
@@ -307,7 +363,7 @@ export default function CustomersIndexPage() {
 
                     {!hasRows && !loading && (
                       <tr>
-                        <td className="table-td table-empty-cell" colSpan={6}>
+                        <td className="table-td table-empty-cell" colSpan={tableColSpan}>
                           {hasActiveQuery ? (
                             <TableEmptyState
                               title="No Customers With The Applied Filters"
@@ -331,12 +387,27 @@ export default function CustomersIndexPage() {
                     )}
 
                     {hasRows &&
-                      items.map((item) => (
-                        <tr key={item.id} className="even:bg-slate-50 dark:even:bg-slate-700">
+                      items.map((item) => {
+                        const checked = isSelected(item.id)
+                        return (
+                          <tr
+                            key={item.id}
+                            className={`even:bg-slate-50 dark:even:bg-slate-700 ${checked ? 'is-selected' : ''}`}
+                          >
+                            {manager ? (
+                              <td className="table-td table-check-col">
+                                <ThemeCheckbox
+                                  checked={checked}
+                                  onChange={() => toggleOne(item.id)}
+                                  disabled={bulkBusy}
+                                  aria-label={`Select ${item.display_name}`}
+                                />
+                              </td>
+                            ) : null}
                           <td className="table-td">
                             <Link
                               to={ROUTES.CUSTOMER_SHOW(item.id)}
-                              className="text-slate-900 dark:text-white font-medium hover:underline"
+                              className="table-row-link"
                             >
                               {item.display_name}
                             </Link>
@@ -356,17 +427,6 @@ export default function CustomersIndexPage() {
                                 item.email_marketing_state_label || item.email_marketing_state
                               }
                             />
-                          </td>
-                          <td className="table-td">
-                            {item.shopify_gid ? (
-                              <span className="badge bg-success-500 text-white">
-                                Linked
-                              </span>
-                            ) : (
-                              <span className="badge bg-slate-200 text-slate-700 dark:bg-slate-600 dark:text-slate-100">
-                                Local
-                              </span>
-                            )}
                           </td>
                           <td className="table-td">
                             <TableActionsDropdown
@@ -397,8 +457,9 @@ export default function CustomersIndexPage() {
                               ]}
                             />
                           </td>
-                        </tr>
-                      ))}
+                          </tr>
+                        )
+                      })}
                   </tbody>
                 </table>
               </div>
@@ -432,6 +493,25 @@ export default function CustomersIndexPage() {
           )}
         </div>
       </div>
+
+      {manager ? (
+        <BulkActionBar
+          count={selectedCount}
+          label={selectedCount === 1 ? 'customer selected' : 'customers selected'}
+          disabled={bulkBusy}
+          onClear={clearSelection}
+        >
+          <button
+            type="button"
+            className="btn btn-outline-danger btn-sm btn-with-icon"
+            disabled={bulkBusy}
+            onClick={handleBulkDelete}
+          >
+            <Icon icon="fluent:delete-28-regular" className="text-base" />
+            Delete
+          </button>
+        </BulkActionBar>
+      ) : null}
     </>
   )
 }

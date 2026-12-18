@@ -30,6 +30,13 @@ const customerService = {
     const { data } = await apiClient.delete(`/customers/${id}`)
     return data
   },
+
+  async addComment(id, description) {
+    const { data } = await apiClient.post(`/customers/${id}/comments`, {
+      description,
+    })
+    return data
+  },
 }
 
 export default customerService

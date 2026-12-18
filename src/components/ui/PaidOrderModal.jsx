@@ -6,9 +6,9 @@ import OptionRadioCard from './OptionRadioCard'
 import { paymentMethodsForShipment } from '../../constants/roles'
 
 const PAYMENT_CARD_META = {
-  shopify_prepaid: {
+  prepaid: {
     icon: 'heroicons-outline:shopping-bag',
-    hint: 'Already paid on Shopify',
+    hint: 'Already paid',
   },
   bosta_cod: {
     icon: 'heroicons-outline:currency-dollar',

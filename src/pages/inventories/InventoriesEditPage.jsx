@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import Breadcrumb from '../../components/layout/Breadcrumb'
 import Alert from '../../components/ui/Alert'
 import FormField, { fieldControlClass } from '../../components/ui/FormField'
+import ThemeCheckbox from '../../components/ui/ThemeCheckbox'
 import inventoryService from '../../services/inventoryService'
 import { ROUTES } from '../../constants/routes'
 import { useToast } from '../../contexts/ToastContext'
@@ -172,15 +173,13 @@ export default function InventoriesEditPage() {
               />
             </FormField>
 
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                name="is_active"
-                checked={form.is_active}
-                onChange={handleChange}
-              />
-              <span className="text-slate-600 dark:text-slate-300 text-sm">Active location</span>
-            </label>
+            <ThemeCheckbox
+              name="is_active"
+              checked={form.is_active}
+              onChange={handleChange}
+              label="Active location"
+              labelClassName="text-slate-600 dark:text-slate-300 text-sm"
+            />
 
             <div className="flex gap-3">
               <button type="submit" className="btn btn-dark btn-sm" disabled={submitting}>

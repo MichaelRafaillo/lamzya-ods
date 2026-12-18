@@ -2,14 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '@iconify/react'
 import Breadcrumb from '../../components/layout/Breadcrumb'
+import BulkActionBar from '../../components/ui/BulkActionBar'
 import TableActionsDropdown from '../../components/ui/TableActionsDropdown'
+import ThemeCheckbox from '../../components/ui/ThemeCheckbox'
 import Spinner, { LoadingBlock } from '../../components/ui/Spinner'
 import TableEmptyState from '../../components/ui/TableEmptyState'
 import FilterChips from '../../components/ui/FilterChips'
 import Alert from '../../components/ui/Alert'
 import useQueryFilters from '../../hooks/useQueryFilters'
+import useRowSelection from '../../hooks/useRowSelection'
 import productService from '../../services/productService'
-import categoryService from '../../services/categoryService'
+import collectionService from '../../services/collectionService'
 import { ROUTES } from '../../constants/routes'
 import { canManageCatalog, PRODUCT_STATUSES } from '../../constants/roles'
 import { useAuth } from '../../contexts/AuthContext'
@@ -26,26 +29,28 @@ export default function ProductsIndexPage() {
   const { filters, searchInput, setSearchInput, setFilters, clearFilters } =
     useQueryFilters({
       debounceMs: SEARCH_DEBOUNCE_MS,
-      extraKeys: ['category_id', 'status'],
+      extraKeys: ['collection_id', 'status'],
     })
 
   const [items, setItems] = useState([])
-  const [categories, setCategories] = useState([])
+  const [collections, setCollections] = useState([])
   const [meta, setMeta] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [filterOpen, setFilterOpen] = useState(false)
+  const [bulkBusy, setBulkBusy] = useState(false)
   const filterRef = useRef(null)
   const requestIdRef = useRef(0)
+  const manager = canManageCatalog(user)
 
   useEffect(() => {
-    categoryService.options().then(setCategories).catch(() => setCategories([]))
+    collectionService.options().then(setCollections).catch(() => setCollections([]))
   }, [])
 
   const status = VALID_STATUSES.has(filters.status) ? filters.status : ''
   const listFilters = {
     search: filters.search,
-    category_id: filters.category_id || '',
+    collection_id: filters.collection_id || '',
     status,
     page: filters.page,
   }
@@ -58,7 +63,7 @@ export default function ProductsIndexPage() {
     try {
       const response = await productService.list({
         search: nextFilters.search || undefined,
-        category_id: nextFilters.category_id || undefined,
+        collection_id: nextFilters.collection_id || undefined,
         status: nextFilters.status || undefined,
         page: nextFilters.page,
       })
@@ -78,7 +83,7 @@ export default function ProductsIndexPage() {
   useEffect(() => {
     loadItems(listFilters)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listFilters.search, listFilters.category_id, listFilters.status, listFilters.page])
+  }, [listFilters.search, listFilters.collection_id, listFilters.status, listFilters.page])
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -91,6 +96,19 @@ export default function ProductsIndexPage() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
+  const {
+    selectedCount,
+    allPageSelected,
+    somePageSelected,
+    toggleOne,
+    toggleAll,
+    clearSelection,
+    isSelected,
+    selectedList,
+  } = useRowSelection(items, {
+    resetKey: `${listFilters.search}|${listFilters.collection_id}|${listFilters.status}|${listFilters.page}`,
+  })
+
   const handleDelete = async (item) => {
     try {
       await confirm({
@@ -102,6 +120,7 @@ export default function ProductsIndexPage() {
         onConfirm: async () => {
           const response = await productService.remove(item.id)
           await loadItems(listFilters)
+          clearSelection()
           toast.fromResponse(response, { fallback: 'Product deleted successfully.' })
         },
       })
@@ -110,23 +129,55 @@ export default function ProductsIndexPage() {
     }
   }
 
-  const activeFilterCount = [listFilters.category_id, listFilters.status].filter(Boolean).length
+  const handleBulkDelete = async () => {
+    const count = selectedList.length
+    if (!count) return
+    try {
+      await confirm({
+        title: 'Delete products',
+        message: `Delete ${count} selected product${count === 1 ? '' : 's'}? This cannot be undone.`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        variant: 'danger',
+        onConfirm: async () => {
+          setBulkBusy(true)
+          try {
+            for (const id of selectedList) {
+              await productService.remove(id)
+            }
+            clearSelection()
+            await loadItems(listFilters)
+            toast.success(`Deleted ${count} product${count === 1 ? '' : 's'}.`)
+          } finally {
+            setBulkBusy(false)
+          }
+        },
+      })
+    } catch (err) {
+      setBulkBusy(false)
+      toast.fromError(err, 'Failed to delete products.')
+    }
+  }
+
+  const tableColSpan = manager ? 7 : 6
+
+  const activeFilterCount = [listFilters.collection_id, listFilters.status].filter(Boolean).length
   const hasActiveQuery = Boolean(
-    listFilters.search || listFilters.category_id || listFilters.status,
+    listFilters.search || listFilters.collection_id || listFilters.status,
   )
   const hasRows = items.length > 0
   const statusLabel = PRODUCT_STATUSES.find((s) => s.value === listFilters.status)?.label
-  const categoryLabel = categories.find(
-    (c) => String(c.id) === String(listFilters.category_id),
+  const collectionLabel = collections.find(
+    (c) => String(c.id) === String(listFilters.collection_id),
   )?.name
 
   const activeFilterChips = [
-    listFilters.category_id
+    listFilters.collection_id
       ? {
-          key: 'category_id',
-          label: 'Category',
-          value: categoryLabel || listFilters.category_id,
-          onRemove: () => setFilters({ category_id: '', page: 1 }),
+          key: 'collection_id',
+          label: 'Collection',
+          value: collectionLabel || listFilters.collection_id,
+          onRemove: () => setFilters({ collection_id: '', page: 1 }),
         }
       : null,
     listFilters.status
@@ -167,15 +218,15 @@ export default function ProductsIndexPage() {
             {filterOpen && (
               <div className="users-filter-panel">
                 <div className="fromGroup mb-3">
-                  <label className="block capitalize form-label">Category</label>
+                  <label className="block capitalize form-label">Collection</label>
                   <select
                     className="form-control py-2"
-                    value={listFilters.category_id}
+                    value={listFilters.collection_id}
                     disabled={loading}
-                    onChange={(e) => setFilters({ category_id: e.target.value, page: 1 })}
+                    onChange={(e) => setFilters({ collection_id: e.target.value, page: 1 })}
                   >
-                    <option value="">All categories</option>
-                    {categories.map((item) => (
+                    <option value="">All collections</option>
+                    {collections.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name}
                       </option>
@@ -205,7 +256,7 @@ export default function ProductsIndexPage() {
                   className="btn btn-outline-dark btn-sm w-full"
                   disabled={loading}
                   onClick={() => {
-                    setFilters({ category_id: '', status: '', page: 1 })
+                    setFilters({ collection_id: '', status: '', page: 1 })
                     setFilterOpen(false)
                   }}
                 >
@@ -264,11 +315,22 @@ export default function ProductsIndexPage() {
           <div className="overflow-x-auto -mx-6">
             <div className="inline-block min-w-full align-middle">
               <div className="overflow-visible">
-                <table className="min-w-full divide-y divide-slate-100 table-fixed dark:divide-slate-700">
+                <table className="admin-data-table min-w-full divide-y divide-slate-100 table-fixed dark:divide-slate-700">
                   <thead className="bg-slate-200 dark:bg-slate-700">
                     <tr>
+                      {manager ? (
+                        <th className="table-th table-check-col">
+                          <ThemeCheckbox
+                            checked={allPageSelected}
+                            indeterminate={somePageSelected && !allPageSelected}
+                            onChange={toggleAll}
+                            disabled={!hasRows || bulkBusy}
+                            aria-label="Select all products on this page"
+                          />
+                        </th>
+                      ) : null}
                       <th className="table-th">Name</th>
-                      <th className="table-th">Category</th>
+                      <th className="table-th">Collections</th>
                       <th className="table-th">Default SKU</th>
                       <th className="table-th">Price</th>
                       <th className="table-th">Status</th>
@@ -278,7 +340,7 @@ export default function ProductsIndexPage() {
                   <tbody className="bg-white divide-y divide-slate-100 dark:bg-slate-800 dark:divide-slate-700">
                     {loading && !hasRows && (
                       <tr>
-                        <td className="table-td table-empty-cell" colSpan={6}>
+                        <td className="table-td table-empty-cell" colSpan={tableColSpan}>
                           <LoadingBlock label="Loading products..." />
                         </td>
                       </tr>
@@ -286,7 +348,7 @@ export default function ProductsIndexPage() {
 
                     {!hasRows && !loading && (
                       <tr>
-                        <td className="table-td table-empty-cell" colSpan={6}>
+                        <td className="table-td table-empty-cell" colSpan={tableColSpan}>
                           {hasActiveQuery ? (
                             <TableEmptyState
                               title="No Products With The Applied Filters"
@@ -299,8 +361,8 @@ export default function ProductsIndexPage() {
                               icon="heroicons-outline:cube"
                               title="No Products Found"
                               description="There are no products to display yet."
-                              actionLabel={canManageCatalog(user) ? 'Add Product' : undefined}
-                              actionTo={canManageCatalog(user) ? ROUTES.PRODUCT_CREATE : undefined}
+                              actionLabel={manager ? 'Add Product' : undefined}
+                              actionTo={manager ? ROUTES.PRODUCT_CREATE : undefined}
                             />
                           )}
                         </td>
@@ -308,58 +370,78 @@ export default function ProductsIndexPage() {
                     )}
 
                     {hasRows &&
-                      items.map((item) => (
-                        <tr key={item.id} className="even:bg-slate-50 dark:even:bg-slate-700">
-                          <td className="table-td">{item.name}</td>
-                          <td className="table-td">{item.category_name || '—'}</td>
-                          <td className="table-td">{item.default_variant?.sku || '—'}</td>
-                          <td className="table-td">
-                            {item.default_variant?.selling_price ?? '—'}
-                          </td>
-                          <td className="table-td">
-                            <span
-                              className={`badge ${
-                                item.status === 'active'
-                                  ? 'bg-success-500 text-white'
-                                  : item.status === 'draft'
-                                    ? 'bg-warning-500 text-white'
-                                    : 'bg-slate-500 text-white'
-                              }`}
-                            >
-                              {item.status_label || item.status}
-                            </span>
-                          </td>
-                          <td className="table-td">
-                            <TableActionsDropdown
-                              items={[
-                                {
-                                  key: 'view',
-                                  label: 'View',
-                                  icon: 'heroicons-outline:eye',
-                                  to: ROUTES.PRODUCT_SHOW(item.id),
-                                },
-                                ...(canManageCatalog(user)
-                                  ? [
-                                      {
-                                        key: 'edit',
-                                        label: 'Edit',
-                                        icon: 'clarity:note-edit-line',
-                                        to: ROUTES.PRODUCT_EDIT(item.id),
-                                      },
-                                      {
-                                        key: 'delete',
-                                        label: 'Delete',
-                                        icon: 'fluent:delete-28-regular',
-                                        danger: true,
-                                        onClick: () => handleDelete(item),
-                                      },
-                                    ]
-                                  : []),
-                              ]}
-                            />
-                          </td>
-                        </tr>
-                      ))}
+                      items.map((item) => {
+                        const checked = isSelected(item.id)
+                        return (
+                          <tr
+                            key={item.id}
+                            className={`even:bg-slate-50 dark:even:bg-slate-700 ${checked ? 'is-selected' : ''}`}
+                          >
+                            {manager ? (
+                              <td className="table-td table-check-col">
+                                <ThemeCheckbox
+                                  checked={checked}
+                                  onChange={() => toggleOne(item.id)}
+                                  disabled={bulkBusy}
+                                  aria-label={`Select ${item.name}`}
+                                />
+                              </td>
+                            ) : null}
+                            <td className="table-td">
+                              <Link to={ROUTES.PRODUCT_SHOW(item.id)} className="table-row-link">
+                                {item.name}
+                              </Link>
+                            </td>
+                            <td className="table-td">{item.collection_name || '—'}</td>
+                            <td className="table-td">{item.default_variant?.sku || '—'}</td>
+                            <td className="table-td">
+                              {item.default_variant?.selling_price ?? '—'}
+                            </td>
+                            <td className="table-td">
+                              <span
+                                className={`badge ${
+                                  item.status === 'active'
+                                    ? 'bg-success-500 text-white'
+                                    : item.status === 'draft'
+                                      ? 'bg-warning-500 text-white'
+                                      : 'bg-slate-500 text-white'
+                                }`}
+                              >
+                                {item.status_label || item.status}
+                              </span>
+                            </td>
+                            <td className="table-td">
+                              <TableActionsDropdown
+                                items={[
+                                  {
+                                    key: 'view',
+                                    label: 'View',
+                                    icon: 'heroicons-outline:eye',
+                                    to: ROUTES.PRODUCT_SHOW(item.id),
+                                  },
+                                  ...(manager
+                                    ? [
+                                        {
+                                          key: 'edit',
+                                          label: 'Edit',
+                                          icon: 'clarity:note-edit-line',
+                                          to: ROUTES.PRODUCT_EDIT(item.id),
+                                        },
+                                        {
+                                          key: 'delete',
+                                          label: 'Delete',
+                                          icon: 'fluent:delete-28-regular',
+                                          danger: true,
+                                          onClick: () => handleDelete(item),
+                                        },
+                                      ]
+                                    : []),
+                                ]}
+                              />
+                            </td>
+                          </tr>
+                        )
+                      })}
                   </tbody>
                 </table>
               </div>
@@ -393,6 +475,25 @@ export default function ProductsIndexPage() {
           )}
         </div>
       </div>
+
+      {manager ? (
+        <BulkActionBar
+          count={selectedCount}
+          label={selectedCount === 1 ? 'product selected' : 'products selected'}
+          disabled={bulkBusy}
+          onClear={clearSelection}
+        >
+          <button
+            type="button"
+            className="btn btn-outline-danger btn-sm btn-with-icon"
+            disabled={bulkBusy}
+            onClick={handleBulkDelete}
+          >
+            <Icon icon="fluent:delete-28-regular" className="text-base" />
+            Delete
+          </button>
+        </BulkActionBar>
+      ) : null}
     </>
   )
 }
