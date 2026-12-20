@@ -1,3 +1,142 @@
+/** @param {object|null|undefined} user */
+export const userPermissions = (user) =>
+  Array.isArray(user?.permissions) ? user.permissions : []
+
+/** @param {object|null|undefined} user */
+export const userRoles = (user) => {
+  if (Array.isArray(user?.roles) && user.roles.length > 0) {
+    return user.roles.map((role) => (typeof role === 'string' ? role : role?.name)).filter(Boolean)
+  }
+  return user?.role ? [user.role] : []
+}
+
+export const hasPermission = (user, permission) =>
+  userPermissions(user).includes(permission)
+
+export const hasAnyPermission = (user, permissions = []) =>
+  permissions.some((permission) => hasPermission(user, permission))
+
+export const hasRole = (user, roleName) => userRoles(user).includes(roleName)
+
+export const isDriver = (user) =>
+  hasRole(user, 'driver') && !hasPermission(user, 'dashboard.view')
+
+export const canManageUsers = (user) =>
+  hasAnyPermission(user, ['users.view', 'users.update', 'users.create', 'users.delete'])
+
+export const canCreateUsers = (user) => hasPermission(user, 'users.create')
+
+export const canDeleteUsers = (user) => hasPermission(user, 'users.delete')
+
+export const canManageAiSettings = (user) => hasPermission(user, 'ai.settings.manage')
+
+export const canViewAiUsage = (user) => hasPermission(user, 'ai.usage.view')
+
+export const canViewAiAudit = (user) => hasPermission(user, 'ai.audit.view')
+
+export const canUseAiChat = (user) => hasPermission(user, 'ai.chat.use')
+
+export const canManageRoles = (user) =>
+  hasAnyPermission(user, ['roles.view', 'roles.create', 'roles.update', 'roles.delete'])
+
+export const canViewRoles = (user) => hasPermission(user, 'roles.view')
+
+export const canManageCatalog = (user) =>
+  hasAnyPermission(user, [
+    'products.create',
+    'products.update',
+    'products.delete',
+    'collections.create',
+    'collections.update',
+    'collections.delete',
+    'cms.create',
+    'cms.update',
+    'cms.delete',
+    'cms.customize',
+    'discounts.create',
+    'discounts.update',
+    'discounts.delete',
+    'shipping_rates.create',
+    'shipping_rates.update',
+    'shipping_rates.delete',
+  ])
+
+export const canManageInventory = (user) =>
+  hasAnyPermission(user, [
+    'inventories.create',
+    'inventories.update',
+    'inventories.delete',
+    'inventory_transfers.create',
+    'inventory_transfers.update',
+    'inventory_transfers.approve',
+    'inventory_purchases.create',
+    'inventory_purchases.update',
+    'inventory_purchases.receive',
+  ])
+
+export const canViewCatalog = (user) =>
+  hasAnyPermission(user, [
+    'products.view',
+    'collections.view',
+    'cms.view',
+    'discounts.view',
+    'shipping_rates.view',
+  ]) || canManageCatalog(user)
+
+export const canManageCustomers = (user) =>
+  hasAnyPermission(user, ['customers.create', 'customers.update', 'customers.delete'])
+
+export const canViewCustomers = (user) =>
+  hasPermission(user, 'customers.view') || canManageCustomers(user)
+
+export const canManageOrders = (user) =>
+  hasAnyPermission(user, [
+    'orders.create',
+    'orders.update',
+    'orders.assign_driver',
+    'orders.update_status',
+    'orders.update_payment',
+  ])
+
+export const canViewOrders = (user) =>
+  hasPermission(user, 'orders.view') || canManageOrders(user)
+
+/** Staff order screens (index / assignments / show) — not the driver run page. */
+export const canAccessStaffOrders = (user) =>
+  hasPermission(user, 'orders.view') && hasPermission(user, 'dashboard.view')
+
+export const canAccessStaffApp = (user) => Boolean(user) && hasPermission(user, 'dashboard.view')
+
+export const canViewAnalytics = (user) => hasPermission(user, 'analytics.view')
+
+export const canViewAbandonedCheckouts = (user) =>
+  hasPermission(user, 'abandoned_checkouts.view')
+
+export const canManageAbandonedCheckouts = (user) =>
+  hasPermission(user, 'abandoned_checkouts.manage')
+
+export const canViewSalesChannels = (user) =>
+  hasPermission(user, 'sales_channels.view')
+
+export const canManageSalesChannelCredentials = (user) =>
+  hasPermission(user, 'sales_channels.manage_credentials')
+
+export const canConnectSalesChannels = (user) =>
+  hasPermission(user, 'sales_channels.connect')
+
+export const canDisconnectSalesChannels = (user) =>
+  hasPermission(user, 'sales_channels.disconnect')
+
+export const canSyncSalesChannelProducts = (user) =>
+  hasPermission(user, 'sales_channels.sync_products')
+
+export const canManageSalesChannelTracking = (user) =>
+  hasPermission(user, 'sales_channels.manage_tracking')
+
+export const canViewSalesChannelDiagnostics = (user) =>
+  hasPermission(user, 'sales_channels.view_diagnostics')
+
+/** Legacy fallback labels while role options load from the API. */
 export const USER_ROLES = [
   { value: 'administrator', label: 'Administrator' },
   { value: 'moderator', label: 'Moderator' },
@@ -5,38 +144,6 @@ export const USER_ROLES = [
   { value: 'editor', label: 'Editor' },
   { value: 'driver', label: 'Driver' },
 ]
-
-export const isDriver = (user) => user?.role === 'driver'
-
-export const canManageUsers = (user) =>
-  ['administrator', 'moderator'].includes(user?.role)
-
-export const canCreateUsers = (user) => user?.role === 'administrator'
-
-export const canManageAiSettings = (user) => user?.role === 'administrator'
-
-export const canManageCatalog = (user) =>
-  ['administrator', 'moderator', 'editor'].includes(user?.role)
-
-export const canManageInventory = (user) =>
-  ['administrator', 'moderator', 'inventory_user'].includes(user?.role)
-
-export const canViewCatalog = (user) =>
-  canManageCatalog(user) || user?.role === 'inventory_user'
-
-export const canManageCustomers = (user) => canManageCatalog(user)
-
-export const canViewCustomers = (user) => canViewCatalog(user)
-
-export const canManageOrders = (user) => canManageCatalog(user)
-
-export const canViewOrders = (user) =>
-  canViewCatalog(user) || isDriver(user)
-
-/** Staff order screens (index / assignments / show) — not the driver run page. */
-export const canAccessStaffOrders = (user) => canViewCatalog(user)
-
-export const canAccessStaffApp = (user) => Boolean(user) && !isDriver(user)
 
 export const CATEGORY_STATUSES = [
   { value: 'active', label: 'Active' },

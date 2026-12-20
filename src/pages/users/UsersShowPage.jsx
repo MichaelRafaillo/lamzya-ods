@@ -86,7 +86,11 @@ export default function UsersShowPage() {
               </div>
               <div className="user-show-meta">
                 <div className="user-show-name">{user.name}</div>
-                <div className="user-show-role">{user.role_label}</div>
+                <div className="user-show-role">
+                  {Array.isArray(user.roles) && user.roles.length > 0
+                    ? user.roles.map((role) => role.label || role.name).join(', ')
+                    : user.role_label}
+                </div>
               </div>
             </div>
 
@@ -136,8 +140,12 @@ export default function UsersShowPage() {
                       <Icon icon="heroicons:shield-check" />
                     </div>
                     <div className="flex-1">
-                      <div className="user-show-info-label">Role</div>
-                      <div className="user-show-info-value">{user.role_label}</div>
+                      <div className="user-show-info-label">Roles</div>
+                      <div className="user-show-info-value">
+                        {Array.isArray(user.roles) && user.roles.length > 0
+                          ? user.roles.map((role) => role.label || role.name).join(', ')
+                          : user.role_label}
+                      </div>
                     </div>
                   </li>
                   <li className="flex space-x-3 rtl:space-x-reverse">

@@ -46,6 +46,7 @@ export function emptyProductForm() {
   return {
     name: '',
     description: '',
+    brand: '',
     collection_ids: [],
     status: 'draft',
     options: [],
@@ -312,6 +313,7 @@ export function productFromApi(data) {
   return applyOptionsToVariants({
     name: data.name || '',
     description: data.description || '',
+    brand: data.brand || '',
     collection_ids: Array.isArray(data.collection_ids)
       ? data.collection_ids.map((id) => Number(id))
       : [],
@@ -383,6 +385,7 @@ export function buildProductPayload(form) {
     collection_ids: (synced.collection_ids || []).map((id) => Number(id)),
     name: productName,
     description: synced.description || null,
+    brand: synced.brand ? String(synced.brand).trim() || null : null,
     status: synced.status,
     options,
     variants,

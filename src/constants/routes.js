@@ -56,9 +56,23 @@ export const ROUTES = {
   AI_SETTINGS: '/settings/ai',
   AI_AUDIT_LOGS: '/settings/ai/audit-logs',
   AI_USAGE: '/settings/ai/usage',
+  ROLES: '/settings/roles',
+  ROLE_CREATE: '/settings/roles/create',
+  ROLE_EDIT: (id) => `/settings/roles/${id}/edit`,
+  RBAC_AUDIT: '/settings/roles/audit',
+  SALES_CHANNELS: '/settings/sales-channels',
+  SALES_CHANNEL: (key) => `/settings/sales-channels/${key}`,
+  SALES_CHANNEL_OAUTH_CALLBACK: (key) => `/settings/sales-channels/${key}/oauth-callback`,
 }
 
 export function homeRouteForUser(user) {
-  if (user?.role === 'driver') return ROUTES.DRIVER_RUN
+  const permissions = Array.isArray(user?.permissions) ? user.permissions : []
+  const isExclusiveDriver =
+    (user?.role === 'driver' ||
+      (Array.isArray(user?.roles) &&
+        user.roles.some((r) => (typeof r === 'string' ? r : r?.name) === 'driver'))) &&
+    !permissions.includes('dashboard.view')
+
+  if (isExclusiveDriver) return ROUTES.DRIVER_RUN
   return ROUTES.DASHBOARD
 }

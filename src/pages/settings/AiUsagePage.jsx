@@ -8,7 +8,7 @@ import DateRangePickerField from '../../components/ui/DateRangePickerField'
 import ErrorBoundary from '../../components/ui/ErrorBoundary'
 import Spinner, { LoadingBlock } from '../../components/ui/Spinner'
 import TableEmptyState from '../../components/ui/TableEmptyState'
-import { canManageAiSettings } from '../../constants/roles'
+import { canViewAiUsage } from '../../constants/roles'
 import { ROUTES } from '../../constants/routes'
 import { useAuth } from '../../contexts/AuthContext'
 import aiUsageService from '../../services/aiUsageService'
@@ -88,7 +88,7 @@ export default function AiUsagePage() {
   }, [])
 
   useEffect(() => {
-    if (!canManageAiSettings(user)) return undefined
+    if (!canViewAiUsage(user)) return undefined
 
     let active = true
 
@@ -205,7 +205,7 @@ export default function AiUsagePage() {
     [daily],
   )
 
-  if (!canManageAiSettings(user)) {
+  if (!canViewAiUsage(user)) {
     return <Navigate to={ROUTES.DASHBOARD} replace />
   }
 

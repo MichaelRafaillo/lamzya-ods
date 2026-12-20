@@ -14,13 +14,12 @@ import useQueryFilters from '../../hooks/useQueryFilters'
 import useRowSelection from '../../hooks/useRowSelection'
 import userService from '../../services/userService'
 import { ROUTES } from '../../constants/routes'
-import { canCreateUsers, canManageUsers, USER_ROLES } from '../../constants/roles'
+import { canCreateUsers, canDeleteUsers, canManageUsers } from '../../constants/roles'
 import { useAuth } from '../../contexts/AuthContext'
 import { useConfirm } from '../../contexts/ConfirmContext'
 import { useToast } from '../../contexts/ToastContext'
 
 const SEARCH_DEBOUNCE_MS = 350
-const VALID_ROLES = new Set(USER_ROLES.map((role) => role.value))
 
 export default function UsersIndexPage() {
   const { user } = useAuth()
@@ -33,6 +32,7 @@ export default function UsersIndexPage() {
     })
 
   const [users, setUsers] = useState([])
+  const [roleOptions, setRoleOptions] = useState([])
   const [meta, setMeta] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -41,9 +41,20 @@ export default function UsersIndexPage() {
   const filterRef = useRef(null)
   const requestIdRef = useRef(0)
   const manager = canManageUsers(user)
-  const canBulkDelete = canCreateUsers(user)
+  const canBulkDelete = canDeleteUsers(user)
 
-  const role = VALID_ROLES.has(filters.role) ? filters.role : ''
+  useEffect(() => {
+    let active = true
+    userService.roles().then((roles) => {
+      if (active) setRoleOptions(roles || [])
+    }).catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const validRoles = new Set(roleOptions.map((role) => role.value))
+  const role = validRoles.has(filters.role) ? filters.role : ''
   const isActive =
     filters.is_active === 'true' || filters.is_active === 'false' ? filters.is_active : ''
   const listFilters = {
@@ -172,7 +183,7 @@ export default function UsersIndexPage() {
   )
   const hasRows = users.length > 0
 
-  const roleLabel = USER_ROLES.find((item) => item.value === listFilters.role)?.label
+  const roleLabel = roleOptions.find((item) => item.value === listFilters.role)?.label
   const statusLabel =
     listFilters.is_active === 'true'
       ? 'Active'
@@ -235,7 +246,7 @@ export default function UsersIndexPage() {
                     onChange={(e) => setFilters({ role: e.target.value, page: 1 })}
                   >
                     <option value="">All roles</option>
-                    {USER_ROLES.map((item) => (
+                    {roleOptions.map((item) => (
                       <option key={item.value} value={item.value}>
                         {item.label}
                       </option>
@@ -403,7 +414,11 @@ export default function UsersIndexPage() {
                           </td>
                           <td className="table-td">{item.username}</td>
                           <td className="table-td">{item.email}</td>
-                          <td className="table-td">{item.role_label}</td>
+                          <td className="table-td">
+                            {Array.isArray(item.roles) && item.roles.length > 0
+                              ? item.roles.map((role) => role.label || role.name).join(', ')
+                              : item.role_label}
+                          </td>
                           <td className="table-td">
                             <span
                               className={`badge ${
@@ -430,7 +445,7 @@ export default function UsersIndexPage() {
                                   icon: 'clarity:note-edit-line',
                                   to: ROUTES.USER_EDIT(item.id),
                                 },
-                                ...(user?.role === 'administrator' && user?.id !== item.id
+                                ...(canDeleteUsers(user) && user?.id !== item.id
                                   ? [
                                       {
                                         key: 'delete',

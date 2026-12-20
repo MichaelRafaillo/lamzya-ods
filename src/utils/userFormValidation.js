@@ -41,8 +41,9 @@ export function validateUserForm(form, { requirePassword = true } = {}) {
     errors.email = 'The email must be a valid email address.'
   }
 
-  if (!form.role) {
-    errors.role = 'The role field is required.'
+  const roles = Array.isArray(form.roles) ? form.roles : form.role ? [form.role] : []
+  if (roles.length === 0) {
+    errors.roles = 'At least one role is required.'
   }
 
   const password = String(form.password || '')

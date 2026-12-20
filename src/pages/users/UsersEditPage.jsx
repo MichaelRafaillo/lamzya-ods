@@ -5,8 +5,8 @@ import Alert from '../../components/ui/Alert'
 import FormField, { fieldControlClass } from '../../components/ui/FormField'
 import ImageDropzone from '../../components/ui/ImageDropzone'
 import ThemeCheckbox from '../../components/ui/ThemeCheckbox'
+import RoleMultiSelect from '../../components/users/RoleMultiSelect'
 import userService from '../../services/userService'
-import { USER_ROLES } from '../../constants/roles'
 import { ROUTES } from '../../constants/routes'
 import { useToast } from '../../contexts/ToastContext'
 import {
@@ -21,7 +21,7 @@ const emptyForm = {
   email: '',
   password: '',
   password_confirmation: '',
-  role: 'editor',
+  roles: ['editor'],
   is_active: true,
   avatar: null,
 }
@@ -30,6 +30,8 @@ export default function UsersEditPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const toast = useToast()
+  const [roleOptions, setRoleOptions] = useState([])
+  const [effectivePermissions, setEffectivePermissions] = useState([])
   const [form, setForm] = useState(emptyForm)
   const [avatarPreview, setAvatarPreview] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
@@ -46,15 +48,26 @@ export default function UsersEditPage() {
       setFieldErrors({})
 
       try {
-        const user = await userService.show(id)
+        const [user, roles, permissionsPayload] = await Promise.all([
+          userService.show(id),
+          userService.roles(),
+          userService.effectivePermissions(id).catch(() => ({ permissions: [] })),
+        ])
         if (active) {
+          const roleNames = Array.isArray(user.roles)
+            ? user.roles.map((role) => (typeof role === 'string' ? role : role.name))
+            : user.role
+              ? [user.role]
+              : ['editor']
+          setRoleOptions(roles || [])
+          setEffectivePermissions(permissionsPayload.permissions || user.permissions || [])
           setForm({
             name: user.name || '',
             username: user.username || '',
             email: user.email || '',
             password: '',
             password_confirmation: '',
-            role: user.role || 'editor',
+            roles: roleNames,
             is_active: Boolean(user.is_active),
             avatar: null,
           })
@@ -126,7 +139,8 @@ export default function UsersEditPage() {
         name: form.name,
         username: form.username,
         email: form.email,
-        role: form.role,
+        roles: form.roles,
+        role: form.roles[0],
         is_active: form.is_active,
       }
 
@@ -216,21 +230,18 @@ export default function UsersEditPage() {
                 />
               </FormField>
 
-              <FormField id="role" label="Role" error={fieldErrors.role}>
-                <select
-                  id="role"
-                  name="role"
-                  className={fieldControlClass(fieldErrors.role)}
-                  value={form.role}
-                  onChange={handleChange}
-                >
-                  {USER_ROLES.map((role) => (
-                    <option key={role.value} value={role.value}>
-                      {role.label}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
+              <div className="md:col-span-2">
+                <RoleMultiSelect
+                  options={roleOptions}
+                  value={form.roles}
+                  error={fieldErrors.roles || fieldErrors.role}
+                  onChange={(roles) => {
+                    setForm((prev) => ({ ...prev, roles }))
+                    clearFieldError('roles')
+                    clearFieldError('role')
+                  }}
+                />
+              </div>
 
               <FormField id="password" label="New Password" error={fieldErrors.password}>
                 <input
@@ -290,6 +301,24 @@ export default function UsersEditPage() {
               label="Active account"
               labelClassName="text-slate-600 dark:text-slate-300 text-sm"
             />
+
+            {effectivePermissions.length > 0 && (
+              <div className="border border-slate-200 dark:border-slate-700 rounded-md p-4">
+                <h5 className="text-sm font-semibold text-slate-900 dark:text-white mb-2">
+                  Effective permissions ({effectivePermissions.length})
+                </h5>
+                <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
+                  {effectivePermissions.map((permission) => (
+                    <span
+                      key={permission}
+                      className="text-xs px-2 py-1 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200"
+                    >
+                      {permission}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="flex gap-3">
               <button type="submit" className="btn btn-dark btn-sm" disabled={submitting}>

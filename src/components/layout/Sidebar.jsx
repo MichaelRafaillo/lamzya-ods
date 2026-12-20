@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { ROUTES } from "../../constants/routes";
 import {
@@ -8,6 +8,13 @@ import {
   canAccessStaffOrders,
   canManageInventory,
   canManageAiSettings,
+  canViewAiUsage,
+  canViewAiAudit,
+  canUseAiChat,
+  canViewAnalytics,
+  canViewAbandonedCheckouts,
+  canViewRoles,
+  canViewSalesChannels,
 } from "../../constants/roles";
 import { useAuth } from "../../contexts/AuthContext";
 
@@ -20,6 +27,11 @@ export default function Sidebar({
   isDesktop,
 }) {
   const { user } = useAuth();
+  const { pathname } = useLocation();
+  const rolesActive =
+    pathname === ROUTES.ROLES ||
+    pathname === ROUTES.ROLE_CREATE ||
+    /^\/settings\/roles\/[^/]+\/edit$/.test(pathname);
 
   return (
     <div
@@ -110,6 +122,7 @@ export default function Sidebar({
               </span>
             </NavLink>
           </li>
+          {canUseAiChat(user) && (
           <li>
             <NavLink
               to={ROUTES.ASSISTANT}
@@ -124,6 +137,8 @@ export default function Sidebar({
               </span>
             </NavLink>
           </li>
+          )}
+          {canViewAnalytics(user) && (
           <li>
             <NavLink
               to={ROUTES.ANALYTICS}
@@ -152,6 +167,7 @@ export default function Sidebar({
               </li>
             </ul>
           </li>
+          )}
 
           {canManageUsers(user) && (
             <>
@@ -234,6 +250,7 @@ export default function Sidebar({
                   </span>
                 </NavLink>
               </li>
+              {canViewAbandonedCheckouts(user) && (
               <li>
                 <NavLink
                   to={ROUTES.ABANDONED_CHECKOUTS}
@@ -251,6 +268,7 @@ export default function Sidebar({
                   </span>
                 </NavLink>
               </li>
+              )}
               <li>
                 <NavLink
                   to={ROUTES.ORDER_DAILY_ASSIGNMENTS}
@@ -425,12 +443,75 @@ export default function Sidebar({
             </>
           )}
 
-          {canManageAiSettings(user) && (
+          {(canManageAiSettings(user) ||
+            canViewAiUsage(user) ||
+            canViewAiAudit(user) ||
+            canViewRoles(user) ||
+            canViewSalesChannels(user)) && (
             <>
               <li className="sidebar-menu-title">SETTINGS</li>
+              {canViewSalesChannels(user) && (
+                <li>
+                  <NavLink
+                    to={ROUTES.SALES_CHANNELS}
+                    className={({ isActive }) =>
+                      `navItem ${isActive ? "active" : ""}`
+                    }
+                    onClick={onClose}
+                  >
+                    <span className="flex items-center">
+                      <Icon
+                        className="nav-icon"
+                        icon="heroicons-outline:megaphone"
+                      />
+                      <span>Sales channels</span>
+                    </span>
+                  </NavLink>
+                </li>
+              )}
+              {canViewRoles(user) && (
+                <>
+                  <li>
+                    <NavLink
+                      to={ROUTES.ROLES}
+                      className={() =>
+                        `navItem ${rolesActive ? "active" : ""}`
+                      }
+                      onClick={onClose}
+                    >
+                      <span className="flex items-center">
+                        <Icon
+                          className="nav-icon"
+                          icon="heroicons-outline:shield-check"
+                        />
+                        <span>Roles</span>
+                      </span>
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink
+                      to={ROUTES.RBAC_AUDIT}
+                      className={({ isActive }) =>
+                        `navItem ${isActive ? "active" : ""}`
+                      }
+                      onClick={onClose}
+                    >
+                      <span className="flex items-center">
+                        <Icon
+                          className="nav-icon"
+                          icon="heroicons-outline:clipboard-document-check"
+                        />
+                        <span>Access audit</span>
+                      </span>
+                    </NavLink>
+                  </li>
+                </>
+              )}
+              {canManageAiSettings(user) && (
               <li>
                 <NavLink
                   to={ROUTES.AI_SETTINGS}
+                  end
                   className={({ isActive }) =>
                     `navItem ${isActive ? "active" : ""}`
                   }
@@ -445,6 +526,8 @@ export default function Sidebar({
                   </span>
                 </NavLink>
               </li>
+              )}
+              {canViewAiUsage(user) && (
               <li>
                 <NavLink
                   to={ROUTES.AI_USAGE}
@@ -462,6 +545,8 @@ export default function Sidebar({
                   </span>
                 </NavLink>
               </li>
+              )}
+              {canViewAiAudit(user) && (
               <li>
                 <NavLink
                   to={ROUTES.AI_AUDIT_LOGS}
@@ -479,6 +564,7 @@ export default function Sidebar({
                   </span>
                 </NavLink>
               </li>
+              )}
             </>
           )}
         </ul>

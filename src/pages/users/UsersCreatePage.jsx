@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Breadcrumb from '../../components/layout/Breadcrumb'
 import FormField, { fieldControlClass } from '../../components/ui/FormField'
 import ImageDropzone from '../../components/ui/ImageDropzone'
 import ThemeCheckbox from '../../components/ui/ThemeCheckbox'
+import RoleMultiSelect from '../../components/users/RoleMultiSelect'
 import userService from '../../services/userService'
-import { USER_ROLES } from '../../constants/roles'
 import { ROUTES } from '../../constants/routes'
 import { useToast } from '../../contexts/ToastContext'
 import {
@@ -16,19 +16,30 @@ import {
 export default function UsersCreatePage() {
   const navigate = useNavigate()
   const toast = useToast()
+  const [roleOptions, setRoleOptions] = useState([])
   const [form, setForm] = useState({
     name: '',
     username: '',
     email: '',
     password: '',
     password_confirmation: '',
-    role: 'editor',
+    roles: ['editor'],
     is_active: true,
     avatar: null,
   })
   const [avatarPreview, setAvatarPreview] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    userService.roles().then((roles) => {
+      if (active) setRoleOptions(roles || [])
+    }).catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
 
   const clearFieldError = (name) => {
     setFieldErrors((prev) => {
@@ -73,7 +84,7 @@ export default function UsersCreatePage() {
     setFieldErrors({})
 
     try {
-      const payload = { ...form }
+      const payload = { ...form, role: form.roles[0] }
       if (!(payload.avatar instanceof File)) {
         delete payload.avatar
       }
@@ -145,21 +156,18 @@ export default function UsersCreatePage() {
                 />
               </FormField>
 
-              <FormField id="role" label="Role" error={fieldErrors.role}>
-                <select
-                  id="role"
-                  name="role"
-                  className={fieldControlClass(fieldErrors.role)}
-                  value={form.role}
-                  onChange={handleChange}
-                >
-                  {USER_ROLES.map((role) => (
-                    <option key={role.value} value={role.value}>
-                      {role.label}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
+              <div className="md:col-span-2">
+                <RoleMultiSelect
+                  options={roleOptions}
+                  value={form.roles}
+                  error={fieldErrors.roles || fieldErrors.role}
+                  onChange={(roles) => {
+                    setForm((prev) => ({ ...prev, roles }))
+                    clearFieldError('roles')
+                    clearFieldError('role')
+                  }}
+                />
+              </div>
 
               <FormField id="password" label="Password" error={fieldErrors.password}>
                 <input

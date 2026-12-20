@@ -5,7 +5,7 @@ import Breadcrumb from '../../components/layout/Breadcrumb'
 import Alert from '../../components/ui/Alert'
 import Spinner, { LoadingBlock } from '../../components/ui/Spinner'
 import TableEmptyState from '../../components/ui/TableEmptyState'
-import { canManageAiSettings } from '../../constants/roles'
+import { canViewAiAudit } from '../../constants/roles'
 import { ROUTES } from '../../constants/routes'
 import { useAuth } from '../../contexts/AuthContext'
 import useQueryFilters from '../../hooks/useQueryFilters'
@@ -114,12 +114,12 @@ export default function AiAuditLogsPage() {
   }
 
   useEffect(() => {
-    if (!canManageAiSettings(user)) return
+    if (!canViewAiAudit(user)) return
     loadItems(listFilters)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listFilters.search, listFilters.event, listFilters.page, user])
 
-  if (!canManageAiSettings(user)) {
+  if (!canViewAiAudit(user)) {
     return <Navigate to={ROUTES.DASHBOARD} replace />
   }
 

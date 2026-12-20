@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '@iconify/react'
 import Breadcrumb from '../../components/layout/Breadcrumb'
 import Alert from '../../components/ui/Alert'
 import FormField, { fieldControlClass } from '../../components/ui/FormField'
 import ImageDropzone from '../../components/ui/ImageDropzone'
-import { LoadingBlock } from '../../components/ui/Spinner'
+import Spinner, { LoadingBlock } from '../../components/ui/Spinner'
 import ThemeCheckbox from '../../components/ui/ThemeCheckbox'
 import collectionService from '../../services/collectionService'
 import productService from '../../services/productService'
+import salesChannelsService from '../../services/salesChannelsService'
 import { PRODUCT_STATUSES, VARIANT_STATUSES } from '../../constants/roles'
 import { ROUTES } from '../../constants/routes'
 import { useToast } from '../../contexts/ToastContext'
@@ -40,6 +41,219 @@ function CardSectionHeader({ title, subtitle, action }) {
       </div>
       {action || null}
     </header>
+  )
+}
+
+function ProductSalesChannelsPanel({ productId }) {
+  const toast = useToast()
+  const [links, setLinks] = useState({ meta: null, google: null, tiktok: null })
+  const [loading, setLoading] = useState(true)
+  const [toggling, setToggling] = useState('')
+  const [overrideOpen, setOverrideOpen] = useState(false)
+  const [override, setOverride] = useState({ title: '', description: '', brand: '' })
+  const [savingOverride, setSavingOverride] = useState(false)
+
+  const findLink = (products) => {
+    const list = Array.isArray(products) ? products : []
+    return (
+      list.find(
+        (p) => String(p.product_id) === String(productId) || String(p.id) === String(productId),
+      ) || null
+    )
+  }
+
+  const loadLink = useCallback(async () => {
+    setLoading(true)
+    try {
+      const [metaProducts, googleProducts, tiktokProducts] = await Promise.all([
+        salesChannelsService.getProducts('meta').catch(() => []),
+        salesChannelsService.getProducts('google').catch(() => []),
+        salesChannelsService.getProducts('tiktok').catch(() => []),
+      ])
+      setLinks({
+        meta: findLink(metaProducts),
+        google: findLink(googleProducts),
+        tiktok: findLink(tiktokProducts),
+      })
+    } catch {
+      setLinks({ meta: null, google: null, tiktok: null })
+    } finally {
+      setLoading(false)
+    }
+  }, [productId])
+
+  useEffect(() => {
+    if (productId) loadLink()
+  }, [productId, loadLink])
+
+  const isPublished = (link) =>
+    Boolean(link?.is_published) ||
+    link?.sync_status === 'published' ||
+    link?.sync_status === 'synced' ||
+    link?.status === 'published'
+
+  const handleToggle = async (providerKey, label) => {
+    const published = isPublished(links[providerKey])
+    setToggling(providerKey)
+    try {
+      const response = published
+        ? await salesChannelsService.bulkExclude(providerKey, [productId])
+        : await salesChannelsService.bulkPublish(providerKey, [productId])
+      toast.fromResponse(response, {
+        fallback: published ? `Product excluded from ${label}.` : `Product published to ${label}.`,
+      })
+      await loadLink()
+    } catch (err) {
+      toast.fromError(err, `Failed to update ${label} publish status.`)
+    } finally {
+      setToggling('')
+    }
+  }
+
+  const handleSaveOverride = async (e) => {
+    e.preventDefault()
+    setSavingOverride(true)
+    try {
+      const response = await salesChannelsService.saveProductOverride('meta', productId, override)
+      toast.fromResponse(response, { fallback: 'Meta override saved.' })
+      setOverrideOpen(false)
+    } catch (err) {
+      toast.fromError(err, 'Failed to save Meta override.')
+    } finally {
+      setSavingOverride(false)
+    }
+  }
+
+  const handleOpenOverride = async () => {
+    setOverrideOpen(true)
+    try {
+      const data = await salesChannelsService.getProductOverride('meta', productId)
+      if (data) {
+        setOverride({
+          title: data.title || '',
+          description: data.description || '',
+          brand: data.brand || '',
+        })
+      }
+    } catch {
+      /* non-fatal */
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="card">
+        <div className="card-body p-6">
+          <LoadingBlock label="Loading channel status…" />
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="card">
+      <CardSectionHeader title="Sales channels" subtitle="Publish this product to external channels." />
+      <div className="card-body p-6 space-y-4">
+        {[
+          { key: 'meta', label: 'Meta', icon: 'logos:meta' },
+          { key: 'google', label: 'Google & YouTube', icon: 'logos:google' },
+          { key: 'tiktok', label: 'TikTok', icon: 'simple-icons:tiktok' },
+        ].map((channel) => {
+          const link = links[channel.key]
+          const published = isPublished(link)
+          return (
+            <div key={channel.key} className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <Icon icon={channel.icon} className="text-xl shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-sm font-medium">{channel.label}</div>
+                  {link ? (
+                    <div className="text-xs text-slate-400 capitalize">
+                      {link.sync_status || link.status || 'unknown'}
+                    </div>
+                  ) : (
+                    <div className="text-xs text-slate-400">Not published</div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <ThemeCheckbox
+                  id={`${channel.key}_publish_${productId}`}
+                  checked={published}
+                  onChange={() => handleToggle(channel.key, channel.label)}
+                  label=""
+                  disabled={Boolean(toggling)}
+                />
+                {toggling === channel.key ? <Spinner size="sm" label="Updating" /> : null}
+              </div>
+            </div>
+          )
+        })}
+
+        {/* Override form toggle */}
+        <button
+          type="button"
+          className="text-xs text-slate-500 hover:text-slate-700 flex items-center gap-1"
+          onClick={overrideOpen ? () => setOverrideOpen(false) : handleOpenOverride}
+        >
+          <Icon
+            icon={
+              overrideOpen ? 'heroicons-outline:chevron-up' : 'heroicons-outline:chevron-down'
+            }
+            className="text-sm"
+          />
+          {overrideOpen ? 'Hide Meta overrides' : 'Edit Meta overrides'}
+        </button>
+
+        {overrideOpen ? (
+          <form onSubmit={handleSaveOverride} className="space-y-3 border-t border-slate-100 dark:border-slate-700 pt-3">
+            <FormField id={`meta_title_${productId}`} label="Override title">
+              <input
+                id={`meta_title_${productId}`}
+                className={fieldControlClass()}
+                value={override.title}
+                onChange={(e) => setOverride((p) => ({ ...p, title: e.target.value }))}
+                placeholder="Leave blank to use product name"
+              />
+            </FormField>
+            <FormField id={`meta_description_${productId}`} label="Override description">
+              <textarea
+                id={`meta_description_${productId}`}
+                rows={3}
+                className={fieldControlClass()}
+                value={override.description}
+                onChange={(e) => setOverride((p) => ({ ...p, description: e.target.value }))}
+                placeholder="Leave blank to use product description"
+              />
+            </FormField>
+            <FormField id={`meta_brand_${productId}`} label="Override brand">
+              <input
+                id={`meta_brand_${productId}`}
+                className={fieldControlClass()}
+                value={override.brand}
+                onChange={(e) => setOverride((p) => ({ ...p, brand: e.target.value }))}
+                placeholder="Leave blank to use product brand"
+              />
+            </FormField>
+            <button
+              type="submit"
+              className="btn btn-dark btn-sm inline-flex items-center gap-1"
+              disabled={savingOverride}
+            >
+              {savingOverride ? (
+                <>
+                  <Spinner size="sm" label="Saving" />
+                  Saving…
+                </>
+              ) : (
+                'Save overrides'
+              )}
+            </button>
+          </form>
+        ) : null}
+      </div>
+    </div>
   )
 }
 
@@ -220,6 +434,21 @@ export default function ProductForm({ mode = 'create', productId = null }) {
                     placeholder="Describe this product..."
                     value={form.description}
                     onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+                  />
+                </FormField>
+
+                <FormField
+                  id="brand"
+                  label="Brand"
+                  error={fieldErrors.brand}
+                  hint="Optional. Used for channel catalog exports (e.g. Meta, Google)."
+                >
+                  <input
+                    id="brand"
+                    className={fieldControlClass(fieldErrors.brand)}
+                    placeholder="e.g. Nike"
+                    value={form.brand || ''}
+                    onChange={(e) => setForm((p) => ({ ...p, brand: e.target.value }))}
                   />
                 </FormField>
               </div>
@@ -697,6 +926,10 @@ export default function ProductForm({ mode = 'create', productId = null }) {
                 </FormField>
               </div>
             </div>
+
+            {mode === 'edit' && productId ? (
+              <ProductSalesChannelsPanel productId={productId} />
+            ) : null}
 
             <div className="card overflow-hidden">
               <div className="product-form-actions-bar">

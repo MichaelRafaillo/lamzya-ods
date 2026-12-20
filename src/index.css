@@ -4005,8 +4005,20 @@ html[lang='ar'] .driver-app {
 /* Analytics page */
 .analytics-metric-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.85rem;
+}
+
+@media (max-width: 1100px) {
+  .analytics-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .analytics-metric-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .analytics-metric-card {
@@ -4081,7 +4093,7 @@ html[lang='ar'] .driver-app {
   color: #0f172a;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
-  word-break: break-word;
+  white-space: nowrap;
 }
 
 .dark .analytics-metric-value {
@@ -5307,7 +5319,7 @@ body:has(.assistant-shell) .page-content {
 }
 
 /*
- * AI settings — explicit layout (DashCode Tailwind omits many spacing utilities).
+ * AI settings ï¿½ explicit layout (DashCode Tailwind omits many spacing utilities).
  */
 .ai-settings-page {
   width: 100%;
@@ -5977,4 +5989,417 @@ body:has(.assistant-shell) .page-content {
   font-size: 0.7rem;
   line-height: 1.4;
   color: #94a3b8;
+}
+
+.access-audit-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+
+.access-audit-stat {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.9rem;
+  background: #fff;
+  padding: 0.95rem 1rem;
+}
+
+.dark .access-audit-stat {
+  border-color: #334155;
+  background: #1e293b;
+}
+
+.access-audit-stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.7rem;
+  background: #f1f5f9;
+  color: #0f172a;
+  flex-shrink: 0;
+}
+
+.dark .access-audit-stat-icon {
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+.access-audit-stat-label {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.access-audit-stat-value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #0f172a;
+}
+
+.dark .access-audit-stat-value {
+  color: #f8fafc;
+}
+
+.access-audit-stat-hint {
+  margin-top: 0.15rem;
+  font-size: 0.7rem;
+  color: #94a3b8;
+}
+
+.access-audit-toolbar {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.access-audit-select {
+  width: 14rem;
+  flex: 0 0 auto;
+}
+
+.access-audit-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.15rem;
+}
+
+.access-audit-category {
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #475569;
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.8rem;
+}
+
+.access-audit-category.is-active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #fff;
+}
+
+.dark .access-audit-category {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+.dark .access-audit-category.is-active {
+  background: #e2e8f0;
+  border-color: #e2e8f0;
+  color: #0f172a;
+}
+
+.access-audit-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.access-audit-item {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: 0.85rem;
+  position: relative;
+  padding-bottom: 1rem;
+}
+
+.access-audit-item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 1.05rem;
+  top: 2.25rem;
+  bottom: 0;
+  width: 2px;
+  background: #e2e8f0;
+}
+
+.dark .access-audit-item:not(:last-child)::before {
+  background: #334155;
+}
+
+.access-audit-marker {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  color: #334155;
+  z-index: 1;
+}
+
+.access-audit-marker.is-success { background: #dcfce7; color: #166534; }
+.access-audit-marker.is-info { background: #dbeafe; color: #1d4ed8; }
+.access-audit-marker.is-warning { background: #fef3c7; color: #b45309; }
+.access-audit-marker.is-danger { background: #fee2e2; color: #b91c1c; }
+
+.access-audit-card {
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.9rem;
+  padding: 1rem 1.05rem 0.95rem;
+  background: #fff;
+}
+
+.dark .access-audit-card {
+  border-color: #334155;
+  background: #0f172a;
+}
+
+.access-audit-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.access-audit-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.access-audit-card h2 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 650;
+  color: #0f172a;
+}
+
+.dark .access-audit-card h2 {
+  color: #f8fafc;
+}
+
+.access-audit-card p {
+  margin: 0.3rem 0 0;
+  color: #475569;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.dark .access-audit-card p {
+  color: #cbd5e1;
+}
+
+.access-audit-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.12rem 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.access-audit-badge.is-success { background: #dcfce7; color: #166534; }
+.access-audit-badge.is-info { background: #dbeafe; color: #1d4ed8; }
+.access-audit-badge.is-warning { background: #fef3c7; color: #b45309; }
+.access-audit-badge.is-danger { background: #fee2e2; color: #b91c1c; }
+
+.access-audit-when {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.access-audit-when strong,
+.access-audit-when span {
+  display: block;
+}
+
+.access-audit-when strong {
+  font-size: 0.8rem;
+  color: #334155;
+}
+
+.access-audit-when span {
+  margin-top: 0.15rem;
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.access-audit-actor {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+}
+
+.access-audit-avatar {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #0f172a;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.access-audit-actor strong,
+.access-audit-actor span {
+  display: block;
+}
+
+.access-audit-actor strong {
+  font-size: 0.82rem;
+  color: #0f172a;
+}
+
+.dark .access-audit-actor strong {
+  color: #f8fafc;
+}
+
+.access-audit-actor span {
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.access-audit-details {
+  margin-top: 0.85rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #f1f5f9;
+}
+
+.dark .access-audit-details {
+  border-top-color: #1e293b;
+}
+
+.access-audit-detail-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
+  font-size: 0.82rem;
+}
+
+.access-audit-detail-row > span:first-child {
+  width: 5.5rem;
+  flex-shrink: 0;
+  color: #94a3b8;
+}
+
+.access-audit-role-flow {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.access-audit-permissions {
+  margin-top: 0.15rem;
+}
+
+.access-audit-perm-groups {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.access-audit-perm-group {
+  display: grid;
+  grid-template-columns: 8.75rem minmax(0, 1fr);
+  gap: 0.55rem;
+  align-items: start;
+}
+
+.access-audit-perm-module {
+  padding-top: 0.18rem;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: #334155;
+}
+
+.dark .access-audit-perm-module {
+  color: #e2e8f0;
+}
+
+.access-audit-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.access-audit-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  padding: 0.18rem 0.55rem;
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.access-audit-chip.is-muted {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+}
+
+.dark .access-audit-chip {
+  background: #1e293b;
+  color: #e2e8f0;
+}
+
+.access-audit-more {
+  margin-top: 0.5rem;
+  border: 0;
+  background: transparent;
+  color: #0f172a;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0;
+}
+
+.dark .access-audit-more {
+  color: #e2e8f0;
+}
+
+.access-audit-note {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #475569;
+}
+
+@media (max-width: 1100px) {
+  .access-audit-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .access-audit-toolbar,
+  .access-audit-card-head {
+    flex-direction: column;
+  }
+
+  .access-audit-select,
+  .access-audit-when {
+    width: 100%;
+    text-align: left;
+  }
+
+  .access-audit-perm-group {
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .access-audit-stats {
+    grid-template-columns: 1fr;
+  }
 }

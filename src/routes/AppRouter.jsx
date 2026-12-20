@@ -63,6 +63,12 @@ import AiSettingsPage from '../pages/settings/AiSettingsPage'
 import AiUsagePage from '../pages/settings/AiUsagePage'
 import AiAuditLogsPage from '../pages/settings/AiAuditLogsPage'
 import AssistantPage from '../pages/assistant/AssistantPage'
+import RolesIndexPage from '../pages/roles/RolesIndexPage'
+import RoleFormPage from '../pages/roles/RoleFormPage'
+import RbacAuditPage from '../pages/roles/RbacAuditPage'
+import SalesChannelsHubPage from '../pages/settings/SalesChannelsHubPage'
+import SalesChannelDetailPage from '../pages/settings/SalesChannelDetailPage'
+import SalesChannelOAuthCallbackPage from '../pages/settings/SalesChannelOAuthCallbackPage'
 import { ROUTES } from '../constants/routes'
 
 export default function AppRouter() {
@@ -170,9 +176,31 @@ export default function AppRouter() {
                     <Route path="/cms-pages/:id/edit" element={<CmsPagesEditPage />} />
 
                     <Route path={ROUTES.ASSISTANT} element={<AssistantPage />} />
+                    <Route path={ROUTES.ROLES} element={<RolesIndexPage />} />
+                    <Route path={ROUTES.ROLE_CREATE} element={<RoleFormPage />} />
+                    <Route path="/settings/roles/:id/edit" element={<RoleFormPage />} />
+                    <Route path={ROUTES.RBAC_AUDIT} element={<RbacAuditPage />} />
                     <Route path={ROUTES.AI_SETTINGS} element={<AiSettingsPage />} />
                     <Route path={ROUTES.AI_USAGE} element={<AiUsagePage />} />
                     <Route path={ROUTES.AI_AUDIT_LOGS} element={<AiAuditLogsPage />} />
+
+                    <Route path={ROUTES.SALES_CHANNELS} element={<SalesChannelsHubPage />} />
+                    <Route
+                      path="/settings/sales-channels/:providerKey"
+                      element={<SalesChannelDetailPage />}
+                    />
+                  </Route>
+                </Route>
+              </Route>
+
+              {/* OAuth callback — outside AppLayout (backend redirects here) */}
+              <Route element={<ProtectedRoute />}>
+                <Route element={<StaffRoute />}>
+                  <Route element={<AppLayout />}>
+                    <Route
+                      path="/sales-channels/:providerKey/oauth-callback"
+                      element={<SalesChannelOAuthCallbackPage />}
+                    />
                   </Route>
                 </Route>
               </Route>

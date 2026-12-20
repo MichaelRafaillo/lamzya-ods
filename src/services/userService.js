@@ -21,6 +21,11 @@ function toFormData(payload = {}) {
       }
     }
 
+    if (key === 'roles' && Array.isArray(value)) {
+      value.forEach((role) => formData.append('roles[]', role))
+      return
+    }
+
     if (typeof value === 'boolean') {
       formData.append(key, value ? '1' : '0')
       return
@@ -68,7 +73,12 @@ const userService = {
   },
 
   async roles() {
-    const { data } = await apiClient.get('/roles')
+    const { data } = await apiClient.get('/role-options')
+    return data.data
+  },
+
+  async effectivePermissions(id) {
+    const { data } = await apiClient.get(`/users/${id}/permissions`)
     return data.data
   },
 }
